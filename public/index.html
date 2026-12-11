@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M-Flix — Tell it your mood. It finds the film.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B0E14;
+    --surface: #12161F;
+    --surface-2: #171C27;
+    --line: rgba(242,239,233,0.09);
+    --gold: #E8B04B;
+    --gold-dim: #a97f34;
+    --teal: #3EC6B3;
+    --text: #F2EFE9;
+    --text-muted: #8B93A3;
+    --red-tick: #E85B4B;
+    --radius: 10px;
+    --display: 'Bebas Neue', sans-serif;
+    --body: 'Inter', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+    --maxw: 1120px;
+  }
+
+  *,*::before,*::after{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior: auto; }
+    *,*::before,*::after{ animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+  }
+
+  body{
+    margin:0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  img,svg{ display:block; max-width:100%; }
+  a{ color: inherit; }
+
+  .wrap{ max-width: var(--maxw); margin: 0 auto; padding: 0 28px; }
+
+  ::selection{ background: var(--gold); color: #14100a; }
+
+  /* focus states */
+  a:focus-visible, button:focus-visible, input:focus-visible{
+    outline: 2px solid var(--teal);
+    outline-offset: 3px;
+  }
+
+  /* ---------- Film-grain backdrop ---------- */
+  .grain{
+    position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    opacity: 0.05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---------- Nav ---------- */
+  header.nav{
+    position: sticky; top:0; z-index: 50;
+    background: linear-gradient(105deg, rgba(10,13,19,0.96), rgba(17,22,31,0.94));
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+  }
+  header.nav::after{
+    content:''; position:absolute; left:0; right:0; bottom:-1px; height:1px;
+    background:linear-gradient(90deg, transparent, rgba(232,176,75,0.3), rgba(62,198,179,0.2), transparent);
+  }
+  .nav-inner{ display:flex; align-items:center; justify-content:space-between; gap:24px; padding:14px 32px; max-width:1360px; margin:0 auto; }
+  .brand{ display:flex; align-items:center; gap:11px; text-decoration:none; flex-shrink:0; }
+  .brand-mark{ width: 34px; height: 34px; flex-shrink:0; filter:drop-shadow(0 0 8px rgba(232,176,75,0.18)); }
+  .brand-word{ font-family: var(--display); font-size: 27px; letter-spacing: 1.4px; color: var(--text); line-height:1; }
+  .brand-word span{ color: var(--gold); }
+  nav.links{ display:flex; flex:1; justify-content:center; gap:3px; width:max-content; max-width:max-content; padding:5px; border:1px solid rgba(242,239,233,0.07); border-radius:999px; background:rgba(255,255,255,0.025); }
+  nav.links a{ position:relative; text-decoration:none; color:var(--text-muted); font-size:12px; font-weight:600; letter-spacing:.2px; padding:8px 12px; border-radius:999px; transition:color .2s, background .2s; white-space:nowrap; }
+  nav.links a:hover{ color:var(--text); background:rgba(232,176,75,0.1); }
+  #accountActions{ display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:nowrap; }
+  #accountActions > [hidden]{ display:none !important; }
+  .nav-cta{
+    min-height:40px; display:inline-flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,0.035); color:var(--text); border:1px solid rgba(242,239,233,0.11); padding:9px 15px;
+    border-radius:999px; font-weight:700; font-size:12px; cursor:pointer; white-space:nowrap;
+    letter-spacing:.2px; text-decoration:none; transition:transform .15s, box-shadow .15s, background .2s, border-color .2s;
+  }
+  .nav-cta:hover{ transform: translateY(-1px); box-shadow: 0 6px 18px rgba(232,176,75,0.25); }
+  .nav-cta[href="watchlist"]{ color:var(--gold); border-color:rgba(232,176,75,0.3); background:rgba(232,176,75,0.08); }
+  .nav-cta[href="chatbot.html"], .nav-cta[href="register"]{ color:#171108; border-color:transparent; background:linear-gradient(135deg,#f4c35e,var(--gold)); box-shadow:0 5px 16px rgba(232,176,75,0.14); }
+  .nav-cta[id="homeLogout"]{ color:var(--text-muted); background:transparent; }
+  .nav-cta[id="homeLogout"]:hover{ color:var(--text); border-color:rgba(242,239,233,0.22); box-shadow:none; }
+  .menu-toggle{ display:none; background:none; border:1px solid var(--line); color:var(--text); border-radius:8px; padding:8px 10px; cursor:pointer; }
+
+  @media (max-width: 980px){
+    nav.links{ display:none; }
+  }
+  @media (max-width: 680px){
+    .nav-inner{ flex-wrap:wrap; gap:12px; padding:12px 20px; }
+    #accountActions{ width:100%; justify-content:flex-end; gap:6px; }
+    .nav-cta{ min-height:36px; padding:8px 12px; font-size:11px; }
+  }
+  @media (max-width: 420px){
+    .nav-inner{ padding:11px 14px; }
+    .brand-word{ font-size:24px; }
+    .brand-mark{ width:31px; height:31px; }
+    #accountActions{ flex-wrap:wrap; }
+    .nav-cta{ padding:7px 10px; font-size:10px; }
+  }
+
+  /* ---------- Hero / Marquee ---------- */
+  .hero{
+    position: relative;
+    padding: 96px 0 64px;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 800px 400px at 50% -10%, rgba(232,176,75,0.14), transparent 60%),
+      radial-gradient(ellipse 600px 300px at 85% 10%, rgba(62,198,179,0.10), transparent 60%);
+  }
+  .marquee-frame{
+    position: relative;
+    border: 2px solid var(--gold-dim);
+    border-radius: 18px;
+    padding: 56px 40px;
+    background: linear-gradient(180deg, rgba(232,176,75,0.05), transparent 30%);
+    text-align:center;
+  }
+  .bulbs{
+    position:absolute; inset: -1px;
+    border-radius: 18px;
+    pointer-events:none;
+  }
+  .bulb{
+    position:absolute; width:6px; height:6px; border-radius:50%;
+    background: var(--gold);
+    box-shadow: 0 0 6px 2px rgba(232,176,75,0.7);
+    animation: flicker 2.4s ease-in-out infinite;
+  }
+  @keyframes flicker{
+    0%,100%{ opacity: 1; }
+    45%{ opacity: .35; }
+    50%{ opacity: 1; }
+    72%{ opacity: .5; }
+  }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family: var(--mono); font-size: 12px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--teal); margin-bottom: 22px;
+  }
+  .eyebrow::before{ content:''; width:7px; height:7px; border-radius:50%; background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+  h1.title{
+    font-family: var(--display);
+    font-size: clamp(64px, 12vw, 128px);
+    line-height: 0.92;
+    letter-spacing: 3px;
+    margin: 0;
+    color: var(--text);
+    text-shadow: 0 0 26px rgba(232,176,75,0.25);
+  }
+  h1.title span{ color: var(--gold); }
+  .tagline{
+    max-width: 560px; margin: 22px auto 0;
+    font-size: 18px; color: var(--text-muted); font-weight: 500;
+  }
+  .hero-cta{ display:flex; gap: 14px; justify-content:center; margin-top: 34px; flex-wrap: wrap; }
+  .btn-primary, .btn-ghost{
+    font-weight: 700; font-size: 15px; padding: 13px 26px; border-radius: 999px;
+    text-decoration:none; display:inline-flex; align-items:center; gap:8px; cursor:pointer; border: 1px solid transparent;
+    transition: transform .15s, box-shadow .15s, background .2s;
+  }
+  .btn-primary{ background: var(--gold); color:#14100a; }
+  .btn-primary:hover{ transform: translateY(-2px); box-shadow: 0 10px 24px rgba(232,176,75,0.3); }
+  .btn-ghost{ border-color: var(--line); color: var(--text); background: rgba(255,255,255,0.02); }
+  .btn-ghost:hover{ border-color: var(--teal); color: var(--teal); }
+
+  .hero-strapline{
+    margin-top: 44px; text-align:center; font-family: var(--mono); font-size: 12.5px;
+    color: var(--text-muted); letter-spacing: 1px;
+  }
+
+  /* ---------- Film strip divider ---------- */
+  .filmstrip{
+    height: 26px;
+    background-color: var(--surface-2);
+    background-image: radial-gradient(circle at 13px 13px, var(--bg) 6px, transparent 6.6px);
+    background-size: 26px 26px;
+    background-repeat: repeat-x;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* ---------- Section shell ---------- */
+  section{ padding: 88px 0; position: relative; }
+  .section-head{ max-width: 640px; margin-bottom: 48px; }
+  .section-kicker{
+    font-family: var(--mono); font-size: 12px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 12px; display:block;
+  }
+  h2.section-title{
+    font-family: var(--display); font-size: clamp(34px, 5vw, 52px); letter-spacing: 1px;
+    margin: 0 0 14px; line-height: 1.02;
+  }
+  .section-desc{ color: var(--text-muted); font-size: 16px; max-width: 60ch; }
+
+  .reveal{ opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.in-view{ opacity: 1; transform: translateY(0); }
+
+  /* ---------- Problem: old-way steps ---------- */
+  .old-way{ background: var(--surface); }
+  .steps{
+    display:grid; grid-template-columns: repeat(5, 1fr); gap: 0;
+    border: 1px solid var(--line); border-radius: var(--radius); overflow:hidden;
+  }
+  .step{
+    padding: 26px 18px; border-right: 1px solid var(--line); background: var(--bg);
+    position: relative;
+  }
+  .step:last-child{ border-right:none; }
+  .step-idx{ font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
+  .step-label{ font-weight: 700; margin-top: 10px; font-size: 14.5px; }
+  .step-arrow{
+    position:absolute; right:-9px; top:50%; transform: translateY(-50%);
+    width: 18px; height:18px; color: var(--gold-dim); z-index:2;
+  }
+  .step:last-child .step-arrow{ display:none; }
+  @media (max-width: 820px){
+    .steps{ grid-template-columns: 1fr; }
+    .step{ border-right:none; border-bottom: 1px solid var(--line); }
+    .step-arrow{ display:none; }
+  }
+
+  .pain-grid{ display:grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 36px; }
+  .slate{
+    background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 22px; position:relative;
+  }
+  .slate::before{
+    content:''; position:absolute; top:0; left:0; right:0; height: 8px;
+    background: repeating-linear-gradient(45deg, var(--gold-dim) 0 10px, var(--surface-2) 10px 20px);
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .slate h3{ font-size: 16.5px; margin: 16px 0 8px; }
+  .slate p{ color: var(--text-muted); font-size: 14px; margin:0; }
+  @media (max-width: 820px){ .pain-grid{ grid-template-columns: 1fr; } }
+
+  /* ---------- Objectives ---------- */
+  .objectives{ background: var(--bg); }
+  .obj-list{ list-style:none; margin: 0; padding:0; display:grid; gap: 2px; border:1px solid var(--line); border-radius: var(--radius); overflow:hidden; }
+  .obj-item{ display:flex; align-items:flex-start; gap: 16px; padding: 20px 22px; background: var(--surface); }
+  .obj-item:nth-child(even){ background: var(--surface-2); }
+  .obj-tag{
+    font-family: var(--mono); font-size: 11px; color: var(--teal); border: 1px solid rgba(62,198,179,0.35);
+    border-radius: 6px; padding: 4px 8px; flex-shrink:0; margin-top: 2px; white-space:nowrap;
+  }
+  .obj-text{ font-size: 15px; }
+  .obj-text b{ color: var(--gold); font-weight: 700; }
+
+  /* ---------- Components / posters ---------- */
+  .components{ background: var(--surface); }
+  .comp-grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .poster{
+    background: linear-gradient(160deg, var(--surface-2), var(--bg));
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 24px 20px; min-height: 190px; display:flex; flex-direction:column; justify-content:flex-end;
+    position: relative; overflow:hidden; transition: border-color .2s, transform .2s;
+  }
+  .poster:hover{ border-color: var(--gold-dim); transform: translateY(-4px); }
+  .poster .glow{
+    position:absolute; top:-40px; right:-40px; width:120px; height:120px; border-radius:50%;
+    background: radial-gradient(circle, rgba(232,176,75,0.16), transparent 70%);
+  }
+  .poster .icon{ width: 30px; height:30px; color: var(--gold); margin-bottom: 14px; }
+  .poster h3{ margin:0 0 8px; font-size: 15.5px; }
+  .poster p{ margin:0; font-size: 13px; color: var(--text-muted); }
+  @media (max-width: 980px){ .comp-grid{ grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px){ .comp-grid{ grid-template-columns: 1fr; } }
+
+  /* ---------- Demo chat ---------- */
+  .demo{ background: var(--bg); }
+  .demo-shell{
+    display:grid; grid-template-columns: 1fr 1.15fr; gap: 40px; align-items:center;
+  }
+  @media (max-width: 900px){ .demo-shell{ grid-template-columns: 1fr; } }
+  .chip-row{ display:flex; flex-wrap:wrap; gap: 8px; margin-top: 22px; }
+  .chip{
+    font-family: var(--mono); font-size: 12.5px; color: var(--text-muted);
+    border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor:pointer; background: var(--surface);
+    transition: color .2s, border-color .2s;
+  }
+  .chip:hover{ color: var(--gold); border-color: var(--gold-dim); }
+
+  .chat-window{
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    overflow:hidden; box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+  }
+  .chat-top{
+    display:flex; align-items:center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+  .chat-dot{ width:10px; height:10px; border-radius:50%; }
+  .chat-top .name{ font-weight:700; font-size: 14px; margin-left: 6px; }
+  .chat-top .status{ margin-left:auto; font-family: var(--mono); font-size:11px; color: var(--teal); display:flex; align-items:center; gap:6px; }
+  .chat-top .status::before{ content:''; width:6px; height:6px; border-radius:50%; background: var(--teal); }
+  .chat-body{ height: 320px; overflow-y:auto; padding: 18px; display:flex; flex-direction:column; gap: 12px; scroll-behavior: smooth; }
+  .msg{ max-width: 78%; padding: 11px 14px; border-radius: 14px; font-size: 14px; line-height:1.5; }
+  .msg.user{ align-self:flex-end; background: var(--gold); color:#14100a; border-bottom-right-radius: 4px; font-weight:500; }
+  .msg.bot{ align-self:flex-start; background: var(--surface-2); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .msg.bot .pick{ display:block; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-family: var(--mono); font-size: 12px; color: var(--teal); }
+  .typing{ display:flex; gap:4px; align-self:flex-start; padding: 12px 14px; background: var(--surface-2); border:1px solid var(--line); border-radius: 14px; border-bottom-left-radius:4px; }
+  .typing span{ width:6px; height:6px; border-radius:50%; background: var(--text-muted); animation: bounce 1.2s infinite; }
+  .typing span:nth-child(2){ animation-delay: .15s; }
+  .typing span:nth-child(3){ animation-delay: .3s; }
+  @keyframes bounce{ 0%,60%,100%{ transform: translateY(0); opacity:.5; } 30%{ transform: translateY(-4px); opacity:1; } }
+  .chat-input-row{ display:flex; gap: 10px; padding: 14px; border-top: 1px solid var(--line); background: var(--surface-2); }
+  .chat-input-row input{
+    flex:1; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 11px 16px;
+    color: var(--text); font-family: var(--body); font-size: 14px;
+  }
+  .chat-input-row input::placeholder{ color: var(--text-muted); }
+  .chat-send{
+    background: var(--gold); border:none; color:#14100a; width: 40px; height:40px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;
+  }
+
+  /* ---------- Live movie results ---------- */
+  .live-results{
+    display:grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap:10px;
+    margin-top:10px;
+    width:100%;
+  }
+  .live-movie{
+    display:grid;
+    grid-template-columns:56px 1fr;
+    gap:10px;
+    padding:9px;
+    background:rgba(11,14,20,0.72);
+    border:1px solid var(--line);
+    border-radius:10px;
+    text-decoration:none;
+    color:var(--text);
+    transition:transform .18s, border-color .18s, background .18s;
+  }
+  .live-movie:hover{
+    transform:translateY(-2px);
+    border-color:var(--gold-dim);
+    background:var(--bg);
+  }
+  .live-movie img{
+    width:56px;
+    height:82px;
+    object-fit:cover;
+    border-radius:6px;
+    background:var(--surface-2);
+  }
+  .live-movie-title{
+    font-size:12.5px;
+    line-height:1.25;
+    font-weight:700;
+    margin-bottom:5px;
+  }
+  .live-movie-meta{
+    font-family:var(--mono);
+    font-size:10px;
+    line-height:1.35;
+    color:var(--text-muted);
+  }
+  .live-movie-rating{ color:var(--gold); }
+  .imdb-rating{ color:#f5c518; font-weight:800; }
+  .tmdb-rating{ color:var(--teal); }
+  .rating-row{ display:flex; flex-wrap:wrap; gap:7px; margin-top:5px; }
+  .rating-pill{
+    display:inline-flex; align-items:center; gap:4px; padding:3px 6px;
+    border:1px solid var(--line); border-radius:5px; background:rgba(255,255,255,0.025);
+    font-family:var(--mono); font-size:9px; line-height:1;
+  }
+  .imdb-link{ color:#f5c518; text-decoration:none; }
+  .imdb-link:hover{ text-decoration:underline; }
+  .live-movie-overview{
+    margin-top:6px; font-size:10.5px; line-height:1.35; color:var(--text-muted);
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .custom-reply{
+    margin:0 0 9px; padding:9px 11px; border-left:2px solid var(--gold);
+    background:rgba(232,176,75,0.06); color:var(--text-muted); font-size:12.5px;
+  }
+  .live-label{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin-bottom:7px;
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color:var(--teal);
+  }
+  .live-label::before{
+    content:'';
+    width:6px;
+    height:6px;
+    border-radius:50%;
+    background:var(--teal);
+    box-shadow:0 0 8px var(--teal);
+  }
+
+  .load-more-movies{
+    display:block; width:100%; margin-top:10px; padding:10px 14px; border:1px solid var(--gold-dim);
+    border-radius:999px; background:rgba(232,176,75,0.08); color:var(--gold); cursor:pointer;
+    font-family:var(--mono); font-size:10px; letter-spacing:.5px; transition:background .2s, transform .15s;
+  }
+  .load-more-movies:hover{ background:rgba(232,176,75,0.15); transform:translateY(-1px); }
+  .live-attribution{
+    margin-top:10px;
+    font-family:var(--mono);
+    font-size:9.5px;
+    color:var(--text-muted);
+  }
+  .live-attribution a{ color:var(--text-muted); text-decoration:none; }
+  .live-attribution a:hover{ color:var(--gold); }
+  @media (max-width: 760px){
+    .live-results{ grid-template-columns:1fr; }
+    .live-movie{ grid-template-columns:52px 1fr; }
+    .live-movie img{ width:52px; height:76px; }
+  }
+
+
+  .real-chat-cta{ margin-top: 42px; padding: 26px 28px; border:1px solid rgba(232,176,75,.28); border-radius:14px; background:linear-gradient(135deg, rgba(232,176,75,.08), rgba(62,198,179,.04)); display:flex; align-items:center; justify-content:space-between; gap:24px; }
+  .real-chat-cta h3{ margin:2px 0 6px; font-family:var(--display); font-size:30px; letter-spacing:.7px; }
+  .real-chat-cta p{ margin:0; color:var(--text-muted); font-size:14px; }
+  @media (max-width:700px){ .real-chat-cta{ flex-direction:column; align-items:flex-start; } }
+
+  /* ---------- Credits table ---------- */
+  .credits{ background: var(--surface); }
+  .credits-table{ width:100%; border-collapse: collapse; font-size: 14.5px; }
+  .credits-table tr{ border-bottom: 1px solid var(--line); }
+  .credits-table tr:last-child{ border-bottom:none; }
+  .credits-table td{ padding: 16px 12px; vertical-align: top; }
+  .credits-table td:first-child{
+    font-family: var(--mono); text-transform: uppercase; letter-spacing: 1px; font-size: 12px;
+    color: var(--text-muted); width: 220px;
+  }
+  .credits-table td:last-child{ color: var(--text); font-weight: 500; }
+  .stack-tags{ display:flex; flex-wrap:wrap; gap:8px; margin-top: 28px; }
+  .stack-tag{
+    font-family: var(--mono); font-size: 12.5px; padding: 6px 12px; border-radius: 6px;
+    background: var(--bg); border: 1px solid var(--line); color: var(--gold);
+  }
+
+  /* ---------- Assumptions / Constraints ---------- */
+  .two-col{ display:grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 800px){ .two-col{ grid-template-columns: 1fr; } }
+  .panel{ border:1px solid var(--line); border-radius: var(--radius); padding: 26px; background: var(--bg); }
+  .panel h3{ margin:0 0 16px; font-size: 17px; display:flex; align-items:center; gap:10px; }
+  .panel ul{ margin:0; padding:0; list-style:none; display:grid; gap: 12px; }
+  .panel li{ display:flex; gap: 10px; font-size: 14.5px; color: var(--text-muted); }
+  .panel li b{ color: var(--text); font-weight:600; }
+  .tick{ color: var(--teal); flex-shrink:0; }
+  .cross{ color: var(--red-tick); flex-shrink:0; }
+
+  /* ---------- Now showing / pros-cons ---------- */
+  .review-grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 800px){ .review-grid{ grid-template-columns: 1fr; } }
+  .review-card{ border-radius: var(--radius); padding: 28px; border: 1px solid var(--line); }
+  .review-card.up{ background: linear-gradient(160deg, rgba(62,198,179,0.08), transparent); }
+  .review-card.down{ background: linear-gradient(160deg, rgba(232,91,75,0.07), transparent); }
+  .review-card h3{ margin: 0 0 18px; font-family: var(--display); letter-spacing: 1px; font-size: 24px; }
+  .review-card.up h3{ color: var(--teal); }
+  .review-card.down h3{ color: var(--red-tick); }
+  .review-card ul{ margin:0; padding:0; list-style:none; display:grid; gap: 13px; }
+  .review-card li{ font-size: 14.5px; color: var(--text-muted); padding-left: 18px; position:relative; }
+  .review-card li::before{ position:absolute; left:0; font-family: var(--mono); }
+  .review-card.up li::before{ content:'+'; color: var(--teal); }
+  .review-card.down li::before{ content:'–'; color: var(--red-tick); }
+
+  /* ---------- Footer ---------- */
+  footer{ padding: 60px 0 40px; text-align:center; }
+  footer .brand-word{ justify-content:center; }
+  .foot-row{ display:flex; justify-content:center; gap:10px; }
+  footer p{ color: var(--text-muted); font-size: 13.5px; margin-top: 14px; }
+  footer .meta{ font-family: var(--mono); font-size: 12px; color: var(--text-muted); margin-top: 22px; letter-spacing: .5px; }
+</style>
+</head>
+<body>
+
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top">
+      <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect x="1" y="6" width="30" height="20" rx="3" stroke="#E8B04B" stroke-width="2"/>
+        <circle cx="6" cy="9" r="1.1" fill="#E8B04B"/><circle cx="6" cy="23" r="1.1" fill="#E8B04B"/>
+        <circle cx="26" cy="9" r="1.1" fill="#E8B04B"/><circle cx="26" cy="23" r="1.1" fill="#E8B04B"/>
+        <path d="M13 12L20 16L13 20V12Z" fill="#3EC6B3"/>
+      </svg>
+      <span class="brand-word">M-<span>FLIX</span></span>
+    </a>
+    <nav class="links" aria-label="Primary">
+      <a href="#problem">Problem</a>
+      <a href="#objectives">Objectives</a>
+      <a href="#components">Components</a>
+      <a href="#demo">Demo</a>
+      <a href="#profile">Stack</a>
+      <a href="#reviews">Verdict</a>
+    </nav>
+    <div id="accountActions">
+      <a class="nav-cta" href="watchlist" data-auth-action hidden>My Watchlist</a>
+      <a class="nav-cta" href="login" data-guest-action>Login</a>
+      <a class="nav-cta" href="register" data-guest-action>Sign Up</a>
+      <button class="nav-cta" type="button" id="homeLogout" data-auth-action hidden>Logout</button>
+      <a class="nav-cta" href="chatbot.html" data-auth-action hidden>Open AI Chatbot</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="marquee-frame">
+        <div class="bulbs" id="bulbs" aria-hidden="true"></div>
+        <span class="eyebrow">Academic Project · Conversational Recommender</span>
+        <h1 class="title">TELL US YOUR<br><span>MOOD.</span> WE'LL FIND<br>THE FILM.</h1>
+        <p class="tagline">M-Flix replaces the scroll-search-cross-check ritual of picking something to watch with one plain-language conversation — like texting a friend who's seen everything.</p>
+        <div class="hero-cta">
+          <a class="btn-primary" href="chatbot.html">Open AI Chatbot</a>
+          <a class="btn-ghost" href="#problem">See the problem it solves</a>
+        </div>
+      </div>
+      <p class="hero-strapline">BUILT ON LARAVEL (PHP) · HTML5 · CSS3 · JAVASCRIPT · MYSQL · AI/NLP CHAT ENGINE</p>
+    </div>
+  </section>
+
+  <div class="filmstrip" aria-hidden="true"></div>
+
+  <!-- PROBLEM -->
+  <section class="old-way" id="problem">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="section-kicker">01 — The Existing System</span>
+        <h2 class="section-title">Picking something to watch<br>shouldn't be a research project.</h2>
+        <p class="section-desc">Right now, deciding what to watch means stitching together five separate habits — none of which know what you're actually in the mood for.</p>
+      </div>
+
+
+
+      <div class="pain-grid">
+        <div class="slate reveal">
+          <h3>Choice overload</h3>
+          <p>Thousands of titles across platforms mean more time spent searching than watching.</p>
+        </div>
+        <div class="slate reveal">
+          <h3>No natural language</h3>
+          <p>Keyword boxes can't parse "something like Inception, but lighter."</p>
+        </div>
+        <div class="slate reveal">
+          <h3>Fragmented info</h3>
+          <p>Ratings, cast, and reviews live on different sites entirely.</p>
+        </div>
+        <div class="slate reveal">
+          <h3>Generic recommendations</h3>
+          <p>Collaborative filtering reads history, not tonight's mood.</p>
+        </div>
+        <div class="slate reveal">
+          <h3>No continuity</h3>
+          <p>Every search starts from zero — nothing remembers what you just said.</p>
+        </div>
+        <div class="slate reveal">
+          <h3>The gap M-Flix fills</h3>
+          <p>One conversational layer that understands context and refines as you talk.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="filmstrip" aria-hidden="true"></div>
+
+  <!-- OBJECTIVES -->
+  <section class="objectives" id="objectives">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="section-kicker">02 — Objectives</span>
+        <h2 class="section-title">What the new system<br>is built to do.</h2>
+        <p class="section-desc">Every objective below answers a specific limitation of the old workflow.</p>
+      </div>
+      <ul class="obj-list reveal">
+        <li class="obj-item"><span class="obj-tag">chat</span><span class="obj-text"><b>Natural-language interface</b> — describe preferences in plain conversation, get suggestions instantly.</span></li>
+        <li class="obj-item"><span class="obj-tag">speed</span><span class="obj-text"><b>Cut search time</b> — replace manual browsing with direct, AI-assisted picks.</span></li>
+        <li class="obj-item"><span class="obj-tag">context</span><span class="obj-text"><b>Personalised suggestions</b> — based on genre, mood, occasion, and what's already been said in the chat.</span></li>
+        <li class="obj-item"><span class="obj-tag">data</span><span class="obj-text"><b>One source of truth</b> — title, genre, cast, rating and synopsis, centralised in a single platform.</span></li>
+        <li class="obj-item"><span class="obj-tag">flow</span><span class="obj-text"><b>Simple back-and-forth</b> — decisions made through short, guided question-and-answer turns.</span></li>
+        <li class="obj-item"><span class="obj-tag">engine</span><span class="obj-text"><b>AI/NLP-driven matching</b> — recommendations reasoned from intent, not static filters alone.</span></li>
+        <li class="obj-item"><span class="obj-tag">memory</span><span class="obj-text"><b>Personal watchlist</b> — save whatever the chat surfaces for later.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="filmstrip" aria-hidden="true"></div>
+
+  <!-- COMPONENTS -->
+  <section class="components" id="components">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="section-kicker">03 — Core Components</span>
+        <h2 class="section-title">Seven modules,<br>one discovery layer.</h2>
+        <p class="section-desc">M-Flix sits on top of your existing streaming habits — it recommends, it doesn't stream.</p>
+      </div>
+      <div class="comp-grid">
+        <div class="poster reveal"><div class="glow"></div>
+          <svg class="icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.2" stroke="currentColor" stroke-width="1.6"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5" stroke="currentColor" stroke-width="1.6"/></svg>
+          <h3>User Authentication &amp; Profile</h3><p>Registration, login, and profile management that lets recommendations get personal.</p></div>
+        <div class="poster reveal"><div class="glow"></div>
+          <svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H9l-4 4V5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <h3>Conversational AI Chat Engine</h3><p>Reads intent — genre, mood, "movies like this" — and replies in kind. The heart of the system.</p></div>
+        <div class="poster reveal"><div class="glow"></div>
+          <svg class="icon" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M4 10h16M10 10v10" stroke="currentColor" stroke-width="1.6"/></svg>
+          <h3>Movie Database</h3><p>Title, genre, cast, director, year, rating and synopsis — kept current from a maintained dataset or API.</p></div>
+        <div class="poster reveal"><div class="glow"></div>
+          <svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M12 3v6M12 15v6M3 12h6M15 12h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
+          <h3>Recommendation Engine</h3><p>Matches extracted intent against the database to rank suggestions that actually fit.</p></div>
+        <div class="poster reveal"><div class="glow"></div>
+          <svg class="icon" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.6"/><path d="M20 20l-4.3-4.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <h3>Search &amp; Filter</h3><p>A structured fallback — genre, year, language, rating — for browsing without a conversation.</p></div>
+        <div class="poster reveal"><div class="glow"></div>
+          <svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M12 20s-7-4.4-9.3-8.6C1.2 8.3 3 5 6.3 5c1.9 0 3.3 1 4.2 2.4C11.4 6 12.8 5 14.7 5 18 5 19.8 8.3 18.3 11.4 16 15.6 12 20 12 20Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <h3>Watchlist &amp; Favourites</h3><p>Save anything the chatbot surfaces, or anything found via search, for later.</p></div>
+        <div class="poster reveal"><div class="glow"></div>
+          <svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M4 7l8-4 8 4v10l-8 4-8-4V7Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 7l8 4 8-4M12 11v10" stroke="currentColor" stroke-width="1.6"/></svg>
+          <h3>Admin Panel</h3><p>Add, edit, or remove titles, manage users, and monitor how the system is being used.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="filmstrip" aria-hidden="true"></div>
+
+  <!-- DEMO -->
+  <section class="demo" id="demo">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="section-kicker">04 — See It Work</span>
+        <h2 class="section-title">Say what you're<br>in the mood for.</h2>
+        <p class="section-desc">Ask naturally — mood, genre, actor, title, year, language, or phrases like “best sci-fi movies”. M-Flix returns multiple real films with TMDB and IMDb ratings.</p>
+      </div>
+
+      <div class="demo-shell">
+        <div class="reveal">
+          <p style="color:var(--text-muted); font-size:14.5px; margin-bottom:6px;">Try starters like:</p>
+          <div class="chip-row" id="chipRow">
+            <button class="chip" data-msg="Something like Inception but a bit lighter">something like Inception, lighter</button>
+            <button class="chip" data-msg="I want a feel-good movie for tonight">feel-good movie for tonight</button>
+            <button class="chip" data-msg="A scary movie to watch with friends">scary movie with friends</button>
+            <button class="chip" data-msg="A short family-friendly animated film">family animated film</button>
+            <button class="chip" data-msg="A slow, emotional drama">slow emotional drama</button>
+          </div>
+          <p style="color:var(--text-muted); font-size: 13.5px; margin-top:22px;">The chat understands common moods and movie queries, pulls multiple live titles, and can use your own custom reply rules before showing the results.</p>
+        </div>
+
+        <div class="chat-window">
+          <div class="chat-top">
+            <span class="chat-dot" style="background:#E85B4B"></span>
+            <span class="chat-dot" style="background:#E8B04B"></span>
+            <span class="chat-dot" style="background:#3EC6B3"></span>
+            <span class="name">M-Flix Assistant</span>
+            <span class="status">online</span>
+          </div>
+          <div class="chat-body" id="chatBody">
+            <div class="msg bot">Hey — tell me what kind of mood you're in tonight, or name a movie you loved and I'll find something in that lane.</div>
+          </div>
+          <form class="chat-input-row" id="chatForm">
+            <input id="chatInput" type="text" placeholder="e.g. I want something feel-good for tonight" autocomplete="off" aria-label="Describe what you want to watch">
+            <button class="chat-send" type="submit" aria-label="Send">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12h16M14 6l6 6-6 6" stroke="#14100a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </form>
+          <div class="live-attribution" style="padding:0 14px 12px;">
+            Live movie data: <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a>
+            · IMDb ratings: <a href="https://www.imdb.com/" target="_blank" rel="noopener noreferrer">IMDb</a> via OMDb
+            · TMDB key enables live films; OMDb key enables live IMDb ratings.
+          </div>
+        </div>
+      </div>
+      <div class="real-chat-cta reveal">
+        <div>
+          <span class="section-kicker">LIVE AI EXPERIENCE</span>
+          <h3>Ready for the real M-Flix assistant?</h3>
+          <p>Leave the demo behind and chat with the full movie discovery experience.</p>
+        </div>
+        <a class="btn-primary" href="chatbot.html">Launch M-Flix AI →</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="filmstrip" aria-hidden="true"></div>
+
+  <!-- PROFILE / STACK -->
+  <section class="credits" id="profile">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="section-kicker">05 — Project Profile</span>
+        <h2 class="section-title">The production details.</h2>
+      </div>
+      <table class="credits-table reveal">
+        <tr><td>Project Name</td><td>M-Flix — AI-Powered Conversational Movie Recommendation System</td></tr>
+        <tr><td>Project Type</td><td>Web-based application</td></tr>
+        <tr><td>Development Platform</td><td>Laravel (PHP)</td></tr>
+        <tr><td>Frontend Technologies</td><td>HTML5, CSS3, JavaScript</td></tr>
+        <tr><td>Database</td><td>MySQL</td></tr>
+        <tr><td>Team Size</td><td>3 students</td></tr>
+        <tr><td>Duration</td><td>1 academic semester</td></tr>
+        <tr><td>Target Users</td><td>Movie enthusiasts, students, and general users seeking quick, personalised recommendations</td></tr>
+        <tr><td>Deployment</td><td>Localhost (XAMPP/WAMP) / Linux server</td></tr>
+        <tr><td>Live Movie Data</td><td>TMDB API — current movie search/discovery data, posters and IMDb IDs</td></tr>
+        <tr><td>IMDb Ratings</td><td>OMDb API — IMDb rating, vote count and direct IMDb title links</td></tr>
+      </table>
+      <div class="stack-tags reveal">
+        <span class="stack-tag">Laravel</span><span class="stack-tag">PHP</span><span class="stack-tag">HTML5</span>
+        <span class="stack-tag">CSS3</span><span class="stack-tag">JavaScript</span><span class="stack-tag">MySQL</span>
+        <span class="stack-tag">AI / NLP Chat Engine</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="filmstrip" aria-hidden="true"></div>
+
+  <!-- ASSUMPTIONS / CONSTRAINTS -->
+  <section id="assumptions">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="section-kicker">06 — Assumptions &amp; Constraints</span>
+        <h2 class="section-title">What the system counts on,<br>and where it's boxed in.</h2>
+      </div>
+      <div class="two-col reveal">
+        <div class="panel">
+          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="tick"><path d="M4 12l5 5L20 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Assumptions</h3>
+          <ul>
+            <li><span class="tick">✓</span><span>Users have a device with a modern browser and a stable connection.</span></li>
+            <li><span class="tick">✓</span><span>The movie dataset stays accurate and is updated by admins or a reliable API.</span></li>
+            <li><span class="tick">✓</span><span>Users describe genuinely clear preferences the engine can act on.</span></li>
+            <li><span class="tick">✓</span><span>The AI/NLP engine has enough movie-related data to hold a relevant conversation.</span></li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="cross"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Constraints</h3>
+          <ul>
+            <li><span class="cross">–</span><span>Fixed academic timeline limits the scope of features built and tested.</span></li>
+            <li><span class="cross">–</span><span>Runs on limited hosting — not built for large-scale concurrent traffic.</span></li>
+            <li><span class="cross">–</span><span>Chat quality depends on the third-party AI/NLP API's rate limits.</span></li>
+            <li><span class="cross">–</span><span>No streaming or OTT integration — recommendations and information only.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="filmstrip" aria-hidden="true"></div>
+
+  <!-- REVIEWS / VERDICT -->
+  <section id="reviews">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="section-kicker">07 — Now Showing</span>
+        <h2 class="section-title">The verdict.</h2>
+      </div>
+      <div class="review-grid reveal">
+        <div class="review-card up">
+          <h3>Advantages</h3>
+          <ul>
+            <li>Cuts the time and effort spent deciding what to watch, with instant conversational picks.</li>
+            <li>One place for chat, movie info, and a personal watchlist.</li>
+            <li>Reads more naturally than keyword search.</li>
+            <li>Refines suggestions as the conversation continues.</li>
+            <li>Narrows thousands of titles down to a short, relevant shortlist.</li>
+          </ul>
+        </div>
+        <div class="review-card down">
+          <h3>Limitations</h3>
+          <ul>
+            <li>Response quality depends on the AI/NLP engine and how fresh the dataset is.</li>
+            <li>Recommends and informs only — doesn't stream anything itself.</li>
+            <li>Needs a live internet connection; no offline mode.</li>
+            <li>Requires regular upkeep to keep new releases in the database.</li>
+            <li>Academic-scale build — not tuned for very large simultaneous audiences.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="brand-word" style="display:flex;">M-<span>FLIX</span></span>
+    <p>An intelligent discovery layer for movie night — not another place to stream.</p>
+    <p class="meta">3-STUDENT TEAM · 1 ACADEMIC SEMESTER · LARAVEL + MYSQL + AI/NLP CHAT ENGINE</p>
+    <p class="meta">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // ---------- Marquee bulbs ----------
+  // Distribute bulbs around the actual border dimensions so they stay aligned
+  // when the banner changes size on desktop, tablet, or mobile.
+  var bulbsWrap = document.getElementById('bulbs');
+
+  function buildBulbs(){
+    if (!bulbsWrap) return;
+    bulbsWrap.innerHTML = '';
+
+    var rect = bulbsWrap.getBoundingClientRect();
+    var width = Math.max(1, rect.width);
+    var height = Math.max(1, rect.height);
+    var spacing = window.innerWidth <= 560 ? 26 : 30;
+    var count = Math.max(28, Math.round((2 * (width + height)) / spacing));
+    var perimeter = 2 * (width + height);
+
+    for (var i = 0; i < count; i++){
+      var b = document.createElement('div');
+      b.className = 'bulb';
+
+      // Half-step offset prevents a bulb from sitting directly on each corner.
+      var pos = ((i + 0.5) / count) * perimeter;
+      var x, y;
+
+      if (pos <= width){
+        x = pos; y = 0;
+      } else if (pos <= width + height){
+        x = width; y = pos - width;
+      } else if (pos <= (2 * width) + height){
+        x = width - (pos - width - height); y = height;
+      } else {
+        x = 0; y = height - (pos - 2 * width - height);
+      }
+
+      b.style.left = x + 'px';
+      b.style.top = y + 'px';
+      b.style.transform = 'translate(-50%, -50%)';
+      b.style.animationDelay = (Math.random() * 3) + 's';
+      bulbsWrap.appendChild(b);
+    }
+  }
+
+  buildBulbs();
+  window.addEventListener('resize', buildBulbs);
+  if ('ResizeObserver' in window){
+    new ResizeObserver(buildBulbs).observe(bulbsWrap);
+  }
+
+  // ---------- Scroll reveal ----------
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var els = document.querySelectorAll('.reveal');
+  if (reduceMotion || !('IntersectionObserver' in window)){
+    els.forEach(function(el){ el.classList.add('in-view'); });
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if (entry.isIntersecting){
+          entry.target.classList.add('in-view');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    els.forEach(function(el){ io.observe(el); });
+  }
+
+  // ---------- Mobile nav fallback ----------
+  // (links collapse under 800px; CTA + logo remain reachable, no JS toggle needed for this simple page)
+
+  // ---------- Chat demo + live movie recommendation engine ----------
+  var chatBody = document.getElementById('chatBody');
+  var chatForm = document.getElementById('chatForm');
+  var chatInput = document.getElementById('chatInput');
+  var chipRow = document.getElementById('chipRow');
+
+  /*
+    API SETUP
+    ---------
+    TMDB and OMDb requests go through Laravel so credentials are not exposed
+    in browser source. Configure TMDB_API_KEY and OMDB_API_KEY in .env.
+  */
+  var TMDB_IMG = 'https://image.tmdb.org/t/p/w342';
+  var RESULTS_PER_REPLY = 24;
+  var MAX_RESULTS_PER_QUERY = 120;
+  var RESULTS_PAGE_SIZE = 24;
+
+  /*
+    CUSTOM REPLIES — YOU CAN ADD YOUR OWN
+    --------------------------------------
+    Example:
+      { keys: ['marvel','avengers'], reply: 'Superhero mode activated! Here are some epic picks.' }
+
+    Add as many rules as you want. The first matching custom rule is used.
+
+    Example custom rule:
+      { keys: ['your keyword'], reply: 'Your custom reply goes here.' }
+  */
+  var customReplies = [
+    { keys: ['marvel', 'avengers', 'mcu'], reply: 'Superhero mode activated! I found a batch of high-energy comic-book picks for you.' },
+    { keys: ['dc', 'batman', 'superman'], reply: 'DC mode on — here are live superhero films matching your query.' },
+    { keys: ['bollywood', 'hindi movie', 'hindi film'], reply: 'Bollywood mode on — here are live Hindi-film matches for your mood.' },
+    { keys: ['south indian', 'south indian movie'], reply: 'South Indian cinema mode on — let me find strong live matches for you.' },
+    { keys: ['tamil movie', 'tamil film'], reply: 'Tamil cinema mode on — here are live Tamil-film matches.' },
+    { keys: ['telugu movie', 'telugu film'], reply: 'Telugu cinema mode on — here are live Telugu-film matches.' },
+    { keys: ['anime movie', 'anime film'], reply: 'Anime night unlocked. Here are real animated films matching your request.' },
+    { keys: ['comfort movie', 'comfort film'], reply: 'Comfort-watch mode on. I picked warm, easy-to-watch films with strong audience ratings.' },
+    { keys: ['date night'], reply: 'Date-night mode on ❤️ Here are romantic picks with a mix of sweet, funny and emotional choices.' },
+    { keys: ['movie night'], reply: 'Movie-night mode activated 🍿 Here are several strong crowd-pleasers to choose from.' },
+    { keys: ['masterpiece'], reply: 'Masterpiece mode on. I am prioritising highly rated films with strong audience reception.' },
+    { keys: ['hidden gem', 'hidden gems'], reply: 'Hidden-gem mode on. I am looking beyond only the obvious blockbuster choices.' }
+  ];
+
+  var intents = [
+    { keys: ['feel-good','feel good','happy','comfort','uplifting','cheerful','funny','fun'], reply: 'Going for something enjoyable and uplifting — here are several live matches.' },
+    { keys: ['scary','horror','terrifying','frightening','spooky','haunted'], reply: 'You want scares. Here are several real horror films, ordered for a strong match.' },
+    { keys: ['family','kids','kid-friendly'], reply: 'Here are real family-friendly movies that fit the request.' },
+    { keys: ['animated','animation','cartoon'], reply: 'Here are real animated films matching your query.' },
+    { keys: ['sad','emotional','cry','heartbreaking','depressing'], reply: 'For an emotional night, here are several strong drama picks.' },
+    { keys: ['action','adrenaline','fight','fighting','fast-paced'], reply: 'High-energy mode: here are several action-heavy films.' },
+    { keys: ['romantic','romance','love','date night','date-night'], reply: 'Here are several romance picks for the mood you described.' },
+    { keys: ['sci-fi','sci fi','science fiction','space','future','alien'], reply: 'Here are several science-fiction films that fit the idea.' },
+    { keys: ['thriller','suspense','tense'], reply: 'Here are several tense thriller picks with strong audience interest.' },
+    { keys: ['mystery','detective','whodunit'], reply: 'Here are several mystery films to solve along with the characters.' },
+    { keys: ['crime','gangster','mafia'], reply: 'Here are several crime films matching that darker mood.' },
+    { keys: ['fantasy','magic','wizard'], reply: 'Here are several fantasy films with strong audience interest.' },
+    { keys: ['adventure','explore','journey'], reply: 'Here are several adventure films for that big-screen feeling.' },
+    { keys: ['documentary','documentaries'], reply: 'Here are several real documentary films matching the request.' },
+    { keys: ['western','cowboy'], reply: 'Here are several western films that fit the mood.' },
+    { keys: ['war','military','soldier'], reply: 'Here are several war and military films matching your request.' },
+    { keys: ['superhero','super hero','comic book'], reply: 'Here are several superhero and comic-book films.' },
+    { keys: ['musical','musicals'], reply: 'Here are several musical films with strong audience interest.' },
+    { keys: ['biopic','biography','biographical'], reply: 'Here are several biographical films based on real people and stories.' }
+  ];
+
+  var genreIds = {
+    action: 28, adventure: 12, animation: 16, comedy: 35, crime: 80,
+    documentary: 99, drama: 18, family: 10751, fantasy: 14, horror: 27,
+    mystery: 9648, romance: 10749, 'sci-fi': 878, 'sci fi': 878,
+    thriller: 53, western: 37, war: 10752, music: 10402
+  };
+
+  var moodGenreMap = [
+    { keys:['feel-good','feel good','happy','uplifting','cheerful','funny','fun'], genres:[35,10751] },
+    { keys:['comfort'], genres:[35,18] },
+    { keys:['sad','emotional','cry','heartbreaking','depressing'], genres:[18,10749] },
+    { keys:['scary','horror','terrifying','frightening','spooky','haunted'], genres:[27,53] },
+    { keys:['romantic','romance','love','date night','date-night'], genres:[10749,35] },
+    { keys:['action','adrenaline','fight','fighting','fast-paced'], genres:[28,12] },
+    { keys:['sci-fi','sci fi','science fiction','space','future','alien'], genres:[878,12] },
+    { keys:['family','kids','kid-friendly'], genres:[10751,16] },
+    { keys:['animated','animation','cartoon'], genres:[16,10751] },
+    { keys:['thriller','suspense','tense'], genres:[53,9648] },
+    { keys:['mystery','detective','whodunit'], genres:[9648,53] },
+    { keys:['crime','gangster','mafia'], genres:[80,53] },
+    { keys:['fantasy','magic','wizard'], genres:[14,12] },
+    { keys:['adventure','explore','journey'], genres:[12,28] },
+    { keys:['documentary','documentaries'], genres:[99] },
+    { keys:['western','cowboy'], genres:[37] },
+    { keys:['war','military','soldier'], genres:[10752] },
+    { keys:['musical','musicals'], genres:[10402] },
+    { keys:['superhero','super hero','comic book'], genres:[28,878,12] },
+    { keys:['drama'], genres:[18] },
+    { keys:['comedy'], genres:[35] }
+  ];
+
+  var movieCache = {};
+  var imdbCache = {};
+
+  // API credentials stay on the Laravel server; the browser uses same-origin endpoints.
+  function hasLiveKey(){ return true; }
+
+  function escapeHtml(value){
+    return String(value || '').replace(/[&<>"']/g, function(char){
+      return ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;'})[char];
+    });
+  }
+
+  function addMessage(text, sender){
+    var div = document.createElement('div');
+    div.className = 'msg ' + sender;
+    div.textContent = text;
+    chatBody.appendChild(div);
+    chatBody.scrollTop = chatBody.scrollHeight;
+    return div;
+  }
+
+  function findCustomReply(text){
+    var lower = text.toLowerCase();
+    for (var i = 0; i < customReplies.length; i++){
+      for (var j = 0; j < customReplies[i].keys.length; j++){
+        if (lower.indexOf(customReplies[i].keys[j].toLowerCase()) !== -1){
+          return customReplies[i].reply;
+        }
+      }
+    }
+    return '';
+  }
+
+  function findReply(text){
+    var lower = text.toLowerCase();
+    for (var i = 0; i < intents.length; i++){
+      for (var j = 0; j < intents[i].keys.length; j++){
+        if (lower.indexOf(intents[i].keys[j]) !== -1) return intents[i];
+      }
+    }
+    return null;
+  }
+
+  function detectGenres(text){
+    var lower = text.toLowerCase();
+    var found = [];
+
+    Object.keys(genreIds).forEach(function(key){
+      if (lower.indexOf(key) !== -1 && found.indexOf(genreIds[key]) === -1){
+        found.push(genreIds[key]);
+      }
+    });
+
+    moodGenreMap.forEach(function(rule){
+      if (rule.keys.some(function(key){ return lower.indexOf(key) !== -1; })){
+        rule.genres.forEach(function(id){
+          if (found.indexOf(id) === -1) found.push(id);
+        });
+      }
+    });
+
+    return found.slice(0, 4);
+  }
+
+  function parseYear(text){
+    var match = text.match(/\b(19\d{2}|20\d{2}|21\d{2})\b/);
+    return match ? Number(match[1]) : null;
+  }
+
+  function parseMinimumRating(text){
+    var lower = text.toLowerCase();
+    var match = lower.match(/(?:above|over|at least|minimum|min|rating)\s*(?:of\s*)?(\d(?:\.\d)?)/);
+    if (match) return Math.min(9.5, Number(match[1]));
+    if (/8\.5|8\.5\+|8\+|highly rated|top rated|best rated|best movies|highest rated/.test(lower)) return 8;
+    return null;
+  }
+
+  function parseLanguage(text){
+    var lower = text.toLowerCase();
+    if (/\b(hindi|bollywood)\b/.test(lower)) return 'hi';
+    if (/\b(tamil|kollywood)\b/.test(lower)) return 'ta';
+    if (/\b(telugu|tollywood)\b/.test(lower)) return 'te';
+    if (/\b(korean|k-drama|korean film)\b/.test(lower)) return 'ko';
+    if (/\b(japanese|japanese film)\b/.test(lower)) return 'ja';
+    if (/\b(french|france)\b/.test(lower)) return 'fr';
+    if (/\b(spanish|spain)\b/.test(lower)) return 'es';
+    if (/\b(english|hollywood)\b/.test(lower)) return 'en';
+    return null;
+  }
+
+  function parseRuntime(text){
+    var lower = text.toLowerCase();
+    if (/\b(short|under 90|less than 90|90 minutes or less)\b/.test(lower)) return 90;
+    if (/\b(under 100|less than 100 minutes)\b/.test(lower)) return 100;
+    if (/\b(under 2 hours|less than 2 hours|under 120)\b/.test(lower)) return 120;
+    return null;
+  }
+
+  function wantsLatest(text){ return /\b(latest|new|newest|recent|recently released|this year|2026)\b/i.test(text); }
+  function wantsClassic(text){ return /\b(classic|classics|old movie|old movies|retro)\b/i.test(text); }
+  function wantsTopRated(text){ return /\b(best|top|highest rated|highly rated|must watch|masterpiece)\b/i.test(text); }
+
+  function cleanTitleQuery(text){
+    return text
+      .replace(/\b(i want|i need|give me|show me|find me|recommend|recommend me|suggest|suggest me|movies?|films?|film|please|tonight|today|for tonight|to watch|something|some|the best|best|top|highly rated|high rating)\b/gi, ' ')
+      .replace(/\b(like|similar to|similar|movies like)\b/gi, ' ')
+      .replace(/[^a-zA-Z0-9:'&!?.\- ]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  async function tmdbGet(path, params){
+    var url = new URL('api/mflix/tmdb', document.baseURI);
+    url.searchParams.set('path', path.replace(/^\/+/, ''));
+    url.searchParams.set('params', JSON.stringify(params || {}));
+    var response = await fetch(url.toString(), { headers:{ Accept:'application/json' } });
+    if (!response.ok) throw new Error('TMDB request failed: ' + response.status);
+    return response.json();
+  }
+
+  async function findSeedMovie(text){
+    var lower = text.toLowerCase();
+    var titleQuery = '';
+    var likeMatch = text.match(/(?:movies?\s+like|similar\s+to|like)\s+(.+?)(?:,|\s+but\s+|\s+with\s+|\s+and\s+|$)/i);
+    if (likeMatch) titleQuery = likeMatch[1].trim();
+
+    var cleaned = cleanTitleQuery(text);
+    if (!titleQuery && cleaned && !detectGenres(text).length && cleaned.length >= 2) titleQuery = cleaned;
+    if (!titleQuery || titleQuery.length < 2) return null;
+
+    var data = await tmdbGet('/search/movie', { query:titleQuery, include_adult:'false', page:'1' });
+    return data.results && data.results.length ? data.results[0] : null;
+  }
+
+  async function fetchLiveMovies(userText){
+    if (!hasLiveKey()) return { results:[], total:0, query:userText };
+
+    var genres = detectGenres(userText);
+    var year = parseYear(userText);
+    var minRating = parseMinimumRating(userText);
+    var language = parseLanguage(userText);
+    var runtime = parseRuntime(userText);
+    var sortBy = wantsTopRated(userText) ? 'vote_average.desc' : (wantsLatest(userText) ? 'primary_release_date.desc' : 'popularity.desc');
+    var minVotes = wantsTopRated(userText) ? 200 : 20;
+    var all = [];
+
+    function addUnique(items){
+      (items || []).forEach(function(m){
+        if (m && m.id && !all.some(function(x){ return x.id === m.id; })) all.push(m);
+      });
+    }
+
+    // 1) If the user names a real movie, collect recommendations AND similar movies.
+    var seed = null;
+    if (/\b(like|similar to)\b/i.test(userText) || (!genres.length && !year && !language && cleanTitleQuery(userText).length > 2)){
+      try { seed = await findSeedMovie(userText); } catch (e) { seed = null; }
+    }
+
+    if (seed && seed.id){
+      try {
+        var rec = await tmdbGet('/movie/' + seed.id + '/recommendations', { page:'1' });
+        addUnique(rec.results);
+        if (rec.total_pages > 1){
+          var rec2 = await tmdbGet('/movie/' + seed.id + '/recommendations', { page:'2' });
+          addUnique(rec2.results);
+        }
+      } catch (e) {}
+      try {
+        var sim = await tmdbGet('/movie/' + seed.id + '/similar', { page:'1' });
+        addUnique(sim.results);
+        if (sim.total_pages > 1){
+          var sim2 = await tmdbGet('/movie/' + seed.id + '/similar', { page:'2' });
+          addUnique(sim2.results);
+        }
+      } catch (e) {}
+    }
+
+    // 2) Free-text movie search: this catches queries containing a title or a phrase.
+    // We merge these results with Discover instead of replacing them.
+    var cleaned = cleanTitleQuery(userText);
+    if (cleaned && cleaned.length >= 2){
+      try {
+        var search = await tmdbGet('/search/movie', { query:cleaned, include_adult:'false', page:'1' });
+        addUnique(search.results);
+        if (search.total_pages > 1){
+          var search2 = await tmdbGet('/search/movie', { query:cleaned, include_adult:'false', page:'2' });
+          addUnique(search2.results);
+        }
+      } catch (e) {}
+    }
+
+    // 3) Keyword search for concepts such as time travel, zombies, school, revenge, etc.
+    // TMDB Discover cannot understand arbitrary natural-language phrases directly, so
+    // we resolve important words to TMDB keyword IDs first.
+    var keywordTerms = cleaned
+      .replace(/\b(movie|movies|film|films|watch|tonight|today|please|something|some|best|top|highly rated|new|latest|recent|give me|show me|find me|recommend|recommend me|suggest|suggest me)\b/gi, ' ')
+      .split(/\s+/).map(function(x){ return x.trim(); }).filter(function(x){ return x.length >= 4; });
+    var keywordIds = [];
+    var keywordStop = ['want','need','good','great','really','more','many','real','according','reply','query','movie','movies','film','films'];
+    for (var kw = 0; kw < Math.min(keywordTerms.length, 4); kw++){
+      var term = keywordTerms[kw].toLowerCase();
+      if (keywordStop.indexOf(term) !== -1) continue;
+      try {
+        var kd = await tmdbGet('/search/keyword', { query:term, page:'1' });
+        if (kd.results && kd.results.length) keywordIds.push(kd.results[0].id);
+      } catch (e) {}
+    }
+
+    // 4) Discover pages: collect MANY pages instead of stopping at the first 12.
+    var params = {
+      include_adult:'false',
+      include_video:'false',
+      page:'1',
+      sort_by:sortBy,
+      vote_count_gte:String(minVotes)
+    };
+    if (genres.length) params.with_genres = genres.join('|');
+    if (year) params.primary_release_year = String(year);
+    if (minRating) params['vote_average.gte'] = String(minRating);
+    if (language) params.with_original_language = language;
+    if (runtime) params['with_runtime.lte'] = String(runtime);
+    if (wantsClassic(userText)) params['primary_release_date.lte'] = '2000-12-31';
+    if (keywordIds.length) params.with_keywords = keywordIds.join('|');
+
+    try {
+      var firstPage = await tmdbGet('/discover/movie', params);
+      addUnique(firstPage.results);
+      var totalPages = Math.min(firstPage.total_pages || 1, Math.ceil(MAX_RESULTS_PER_QUERY / 20));
+      // Pull additional pages concurrently in small batches. This gives the user
+      // a much larger pool while keeping the browser/API reasonably responsive.
+      for (var page = 2; page <= totalPages && all.length < MAX_RESULTS_PER_QUERY; page += 4){
+        var requests = [];
+        for (var p2 = page; p2 < page + 4 && p2 <= totalPages; p2++){
+          var pageParams = Object.assign({}, params, {page:String(p2)});
+          requests.push(tmdbGet('/discover/movie', pageParams));
+        }
+        var pages = await Promise.all(requests);
+        pages.forEach(function(pg){ addUnique(pg.results); });
+      }
+    } catch (e) {}
+
+    // Apply local constraints again to mixed search/recommendation results.
+    var filtered = all.filter(function(movie){
+      if (year && movie.release_date && Number(movie.release_date.slice(0,4)) !== year) return false;
+      if (minRating && Number(movie.vote_average || 0) < minRating) return false;
+      if (language && movie.original_language && movie.original_language !== language) return false;
+      if (wantsClassic(userText) && movie.release_date && movie.release_date > '2000-12-31') return false;
+      return true;
+    });
+
+    if (!filtered.length) filtered = all;
+    return { results:filtered.slice(0, MAX_RESULTS_PER_QUERY), total:filtered.length, query:userText };
+  }
+
+  async function enrichMovie(movie){
+    if (!movie || !movie.id) return movie;
+    if (movieCache[movie.id]) return movieCache[movie.id];
+
+    var enriched = Object.assign({}, movie, { imdb_id:'' });
+    try {
+      var details = await tmdbGet('/movie/' + movie.id, { append_to_response:'external_ids' });
+      enriched.imdb_id = details.external_ids && details.external_ids.imdb_id ? details.external_ids.imdb_id : '';
+      enriched.runtime = details.runtime || null;
+      enriched.genres = details.genres || [];
+    } catch (e) {}
+
+    if (enriched.imdb_id){
+      if (imdbCache[enriched.imdb_id]){
+        enriched.omdb = imdbCache[enriched.imdb_id];
+      } else {
+        try {
+          var omdbResponse = await fetch('api/mflix/imdb/movie/' + encodeURIComponent(movie.id), { headers:{ Accept:'application/json' } });
+          if (omdbResponse.ok){
+            var omdb = await omdbResponse.json();
+            if (omdb && omdb.rating){
+              imdbCache[enriched.imdb_id] = { imdbRating:omdb.rating };
+              enriched.imdb_id = omdb.id || enriched.imdb_id;
+              enriched.omdb = imdbCache[enriched.imdb_id];
+            }
+          }
+        } catch (e) {}
+      }
+    }
+
+    movieCache[movie.id] = enriched;
+    return enriched;
+  }
+
+  async function enrichMovies(movies){
+    if (!movies || !movies.length) return [];
+    var output = [];
+    // Keep this parallel so the chat does not feel slow when returning many films.
+    for (var i = 0; i < movies.length; i += 4){
+      var batch = movies.slice(i, i + 4);
+      var enriched = await Promise.all(batch.map(enrichMovie));
+      output = output.concat(enriched);
+    }
+    return output;
+  }
+
+  function movieCards(movies, shown){
+    if (!movies || !movies.length) return '';
+    shown = Math.min(shown || RESULTS_PAGE_SIZE, movies.length);
+    var visible = movies.slice(0, shown);
+    var html = '<div class="live-label">Showing ' + shown + ' of ' + movies.length + ' matching films</div><div class="live-results">';
+    visible.forEach(function(movie){
+      var poster = movie.poster_path ? TMDB_IMG + movie.poster_path : '';
+      var title = escapeHtml(movie.title || 'Untitled');
+      var date = movie.release_date ? movie.release_date.slice(0,4) : '—';
+      var tmdbRating = typeof movie.vote_average === 'number' ? movie.vote_average.toFixed(1) : '—';
+      var imdbRating = movie.omdb && movie.omdb.imdbRating && movie.omdb.imdbRating !== 'N/A' ? movie.omdb.imdbRating : '—';
+      var imdbVotes = movie.omdb && movie.omdb.imdbVotes && movie.omdb.imdbVotes !== 'N/A' ? movie.omdb.imdbVotes : '';
+      var overview = escapeHtml(movie.overview || 'Open this title for details.');
+      var tmdbLink = 'https://www.themoviedb.org/movie/' + encodeURIComponent(movie.id);
+      var imdbLink = movie.imdb_id ? 'https://www.imdb.com/title/' + encodeURIComponent(movie.imdb_id) + '/' : '';
+      var genres = movie.genres && movie.genres.length ? movie.genres.slice(0,2).map(function(g){ return escapeHtml(g.name); }).join(' · ') : '';
+      html += '<a class="live-movie" href="' + (imdbLink || tmdbLink) + '" target="_blank" rel="noopener noreferrer" title="' + overview + '">';
+      if (poster) html += '<img src="' + poster + '" alt="' + title + ' poster" loading="lazy" onerror="this.onerror=null;this.src=\'https://placehold.co/112x168/111722/F0B744?text=Poster\'">';
+      else html += '<div style="width:56px;height:82px;border-radius:6px;background:var(--surface-2);"></div>';
+      html += '<div><div class="live-movie-title">' + title + '</div>';
+      html += '<div class="live-movie-meta">' + date + (genres ? ' · ' + genres : '') + '</div>';
+      html += '<div class="rating-row"><span class="rating-pill tmdb-rating">TMDB ' + tmdbRating + '</span>';
+      if (imdbLink) html += '<span class="rating-pill imdb-rating">IMDb ' + imdbRating + '</span>';
+      html += '</div>';
+      if (imdbVotes) html += '<div class="live-movie-meta" style="margin-top:3px;">IMDb votes: ' + escapeHtml(imdbVotes) + '</div>';
+      html += '<div class="live-movie-overview">' + overview + '</div></div></a>';
+    });
+    html += '</div>';
+    if (shown < movies.length){
+      html += '<button type="button" class="load-more-movies" data-next="' + Math.min(shown + RESULTS_PAGE_SIZE, movies.length) + '">Load more movies (' + (movies.length - shown) + ' left)</button>';
+    }
+    html += '<div class="live-attribution">Movie data &amp; images: <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a>. IMDb ratings/title links: <a href="https://www.imdb.com/" target="_blank" rel="noopener noreferrer">IMDb</a> data via OMDb.</div>';
+    return html;
+  }
+
+  function addBotReply(match, text, customReply){
+    var typing = document.createElement('div');
+    typing.className = 'typing';
+    typing.innerHTML = '<span></span><span></span><span></span>';
+    chatBody.appendChild(typing);
+    chatBody.scrollTop = chatBody.scrollHeight;
+
+    setTimeout(async function(){
+      typing.remove();
+      var div = document.createElement('div');
+      div.className = 'msg bot';
+      var intro = customReply || (match ? match.reply : 'I understood the query. I will show as many real matching movies as I can find.');
+
+      if (!hasLiveKey()){
+        div.innerHTML = '<div>' + escapeHtml(intro) + '</div><div style="margin-top:8px;color:var(--red-tick);font-size:12px;">Live movie data is not configured on the server yet.</div>';
+      } else {
+        try {
+          var payload = await fetchLiveMovies(text);
+          var movies = await enrichMovies(payload.results || []);
+          // Keep the full result pool attached to this message so “Load more”
+          // reveals additional films without making another recommendation query.
+          div.dataset.movieCount = String(movies.length);
+          div.dataset.shown = String(Math.min(RESULTS_PAGE_SIZE, movies.length));
+          window.__mflixMoviePools = window.__mflixMoviePools || {};
+          var poolId = 'pool_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+          div.dataset.poolId = poolId;
+          window.__mflixMoviePools[poolId] = movies;
+          div.innerHTML = '<div>' + escapeHtml(intro) + '</div>' + movieCards(movies, RESULTS_PAGE_SIZE);
+          if (!movies.length){
+            div.innerHTML += '<div style="margin-top:8px;color:var(--text-muted);font-size:12px;">No strong matches found. Try a genre, mood, movie title, year, language, or “best/top rated”.</div>';
+          }
+        } catch (error) {
+          div.innerHTML = '<div>' + escapeHtml(intro) + '</div><div style="margin-top:8px;color:var(--red-tick);font-size:12px;">Live movie service is temporarily unavailable. Check your TMDB key, internet connection, or API limits.</div>';
+        }
+      }
+
+      chatBody.appendChild(div);
+      chatBody.scrollTop = chatBody.scrollHeight;
+    }, 350 + Math.random() * 350);
+  }
+
+  function sendUserMessage(text){
+    text = text.trim();
+    if (!text) return;
+    addMessage(text, 'user');
+    var match = findReply(text);
+    var customReply = findCustomReply(text);
+    addBotReply(match, text, customReply);
+  }
+
+  chatBody.addEventListener('click', function(e){
+    var button = e.target.closest('.load-more-movies');
+    if (!button) return;
+    var msg = button.closest('.msg.bot');
+    if (!msg) return;
+    var poolId = msg.dataset.poolId;
+    var pool = window.__mflixMoviePools && window.__mflixMoviePools[poolId];
+    if (!pool) return;
+    var next = Number(button.getAttribute('data-next')) || Math.min(Number(msg.dataset.shown || RESULTS_PAGE_SIZE) + RESULTS_PAGE_SIZE, pool.length);
+    msg.dataset.shown = String(next);
+    msg.querySelectorAll('.live-label,.live-results,.load-more-movies,.live-attribution').forEach(function(el){ el.remove(); });
+    var introNode = msg.firstElementChild;
+    if (introNode) introNode.insertAdjacentHTML('afterend', movieCards(pool, next));
+    chatBody.scrollTop = chatBody.scrollHeight;
+  });
+
+  chatForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    var text = chatInput.value;
+    chatInput.value = '';
+    sendUserMessage(text);
+  });
+
+  chipRow.addEventListener('click', function(e){
+    var btn = e.target.closest('.chip');
+    if (!btn) return;
+    sendUserMessage(btn.getAttribute('data-msg'));
+  });
+})();
+</script>
+
+<script>
+(async function () {
+  const actions = document.getElementById('accountActions');
+  const logout = document.getElementById('homeLogout');
+  if (!actions || !logout) return;
+  try {
+    const response = await fetch('api/mflix/session', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    if (!response.ok) { window.location.replace('login'); return; }
+    const { authenticated } = await response.json();
+    if (!authenticated) { window.location.replace('login'); return; }
+    actions.querySelectorAll('[data-auth-action]').forEach(link => { link.hidden = false; });
+    actions.querySelectorAll('[data-guest-action]').forEach(link => { link.hidden = authenticated; });
+    logout.hidden = false;
+  } catch (error) {
+    console.error('Could not load account state.', error);
+    window.location.replace('login');
+  }
+})();
+
+document.getElementById('homeLogout')?.addEventListener('click', async function () {
+  this.disabled = true;
+  try {
+    const tokenResponse = await fetch('api/mflix/csrf', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    if (!tokenResponse.ok) throw new Error('Could not prepare logout.');
+    const { token } = await tokenResponse.json();
+    const response = await fetch('logout', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': token, Accept: 'application/json' } });
+    if (!response.ok) throw new Error('Logout failed. Please try again.');
+    window.location.href = 'index.html';
+  } catch (error) {
+    console.error('Logout error:', error);
+    alert(error.message);
+    this.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M-Flix AI — Movie Discovery Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0E14;--surface:#12161F;--surface2:#171C27;--line:rgba(242,239,233,.09);--gold:#E8B04B;--gold2:#a97f34;--teal:#3EC6B3;--text:#F2EFE9;--muted:#8B93A3;--red:#E85B4B;--display:'Bebas Neue',sans-serif;--body:'Inter',sans-serif;--mono:'JetBrains Mono',monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(circle at 50% -20%,rgba(232,176,75,.11),transparent 35%),var(--bg);color:var(--text);font-family:var(--body);min-height:100vh}a{color:inherit}.grain{position:fixed;inset:0;pointer-events:none;opacity:.035;z-index:20;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+*[hidden]{display:none!important}
+.nav{height:72px;position:sticky;top:0;z-index:10;background:rgba(11,14,20,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}.navin{max-width:1280px;height:100%;margin:auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;gap:10px;align-items:center;text-decoration:none}.logo{width:32px;height:32px}.word{font:26px var(--display);letter-spacing:1px}.word span{color:var(--gold)}.back{border:1px solid var(--line);padding:9px 15px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:700}.back:hover{border-color:var(--gold);color:var(--gold)}
+.page{max-width:1280px;margin:auto;padding:30px 24px 60px}.herohead{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:22px}.kicker{font:11px var(--mono);letter-spacing:2px;color:var(--teal);text-transform:uppercase}.kicker:before{content:'●';margin-right:8px}.title{font:clamp(42px,6vw,76px) var(--display);line-height:.94;letter-spacing:2px;margin:8px 0}.title span{color:var(--gold)}.sub{color:var(--muted);max-width:650px;margin:0;font-size:14px}.live{font:11px var(--mono);color:var(--teal);white-space:nowrap}.live:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal);margin-right:7px}
+.shell{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:stretch}.side,.chat{background:rgba(18,22,31,.86);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 25px 70px rgba(0,0,0,.25)}.side{padding:20px}.side h2{font:25px var(--display);letter-spacing:1px;margin:0 0 8px}.side p{color:var(--muted);font-size:13px;margin:0 0 18px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{background:var(--bg);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:8px 11px;font:11px var(--mono);cursor:pointer}.chip:hover{border-color:var(--gold2);color:var(--gold)}.custom{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}.custom h3{font-size:13px;margin:0 0 8px}.custom code{color:var(--gold);font-size:11px}.feature{display:grid;gap:10px;margin-top:18px}.feat{display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--muted)}.feat b{color:var(--text)}
+.chat{min-height:680px;display:flex;flex-direction:column}.chathead{height:62px;padding:0 18px;background:var(--surface2);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px}.dots{display:flex;gap:5px}.dot{width:9px;height:9px;border-radius:50%}.dot.r{background:var(--red)}.dot.g{background:var(--gold)}.dot.t{background:var(--teal)}.assistant{font-weight:800;font-size:14px;margin-left:5px}.status{margin-left:auto;font:10px var(--mono);color:var(--teal)}.messages{flex:1;min-height:420px;max-height:650px;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:13px}.msg{max-width:88%;padding:12px 15px;border-radius:15px;font-size:14px;line-height:1.55}.msg.bot{background:var(--surface2);border:1px solid var(--line);border-bottom-left-radius:4px}.msg.user{align-self:flex-end;background:var(--gold);color:#14100a;border-bottom-right-radius:4px}.typing{display:flex;gap:4px;padding:12px 14px;background:var(--surface2);border:1px solid var(--line);width:max-content;border-radius:14px}.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:b 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}@keyframes b{50%{transform:translateY(-4px);opacity:.4}}
+.movies{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:11px}.movie{background:#0e1219;border:1px solid var(--line);border-radius:12px;overflow:hidden;transition:.2s}.movie:hover{transform:translateY(-3px);border-color:var(--gold2)}.poster{height:255px;background:linear-gradient(135deg,#1a202b,#0b0e14);position:relative}.poster img{width:100%;height:100%;object-fit:cover}.badge{position:absolute;top:9px;left:9px;background:rgba(11,14,20,.86);padding:5px 7px;border-radius:6px;font:10px var(--mono);color:var(--gold)}.moviebody{padding:11px}.movie h3{font-size:14px;margin:0 0 5px}.meta{font:10px var(--mono);color:var(--muted)}.ratings{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.rate{font:10px var(--mono);padding:4px 6px;border-radius:5px;background:var(--surface2);color:var(--gold)}.rate.imdb{color:#f4c518}.overview{font-size:11px;line-height:1.45;color:var(--muted);margin:8px 0 0}.movie a{display:inline-block;margin-top:9px;color:var(--teal);font:10px var(--mono);text-decoration:none}.movie a:hover{text-decoration:underline}.load{display:flex;justify-content:center;margin:15px 0}.load button{background:transparent;border:1px solid var(--line);color:var(--gold);padding:9px 15px;border-radius:999px;cursor:pointer;font-weight:700}.load button:hover{border-color:var(--gold)}
+.input{padding:14px;border-top:1px solid var(--line);background:var(--surface2)}form{display:flex;gap:9px}.input input{flex:1;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:13px 17px;font:14px var(--body);outline:none}.input input:focus{border-color:var(--gold2)}.send{width:44px;height:44px;border:0;border-radius:50%;background:var(--gold);color:#14100a;font-weight:900;cursor:pointer}.hint{font:10px var(--mono);color:var(--muted);text-align:center;margin:8px 0 0}
+@media(max-width:950px){.shell{grid-template-columns:1fr}.side{order:2}.movies{grid-template-columns:repeat(2,1fr)}}@media(max-width:580px){.page{padding:22px 14px 45px}.navin{padding:0 14px}.herohead{display:block}.live{display:block;margin-top:12px}.movies{grid-template-columns:1fr}.poster{height:330px}.chat{min-height:720px}.messages{padding:15px}.msg{max-width:94%}}
+.wishlist-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    width: 40px;
+    height: 40px;
+    border: 1px solid #ffffff40;
+    border-radius: 50%;
+    background: #090d16dd;
+    color: white;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.wishlist-btn.is-saved {
+    color: #f0b744;
+    border-color: #f0b744;
+}
+
+.wishlist-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+.mflix-logout {
+    margin-left: auto;
+    padding: 10px 16px;
+    border: 1px solid #f0b744;
+    border-radius: 10px;
+    background: transparent;
+    color: #f0b744;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mflix-logout:hover {
+    background: #f0b744;
+    color: #10131a;
+}
+.navin {
+    max-width: 1280px;
+    height: 100%;
+    margin: auto;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.quick-filters{display:grid;gap:10px;margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+.quick-filters h3{margin:0;font-size:13px}
+.quick-filters label{display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:600}
+.quick-filters select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:12px var(--body)}
+.quick-filters button{min-height:40px;border:0;border-radius:9px;background:var(--gold);color:#14100a;font:700 12px var(--body);cursor:pointer}
+.quick-filters button:hover{filter:brightness(1.08)}
+
+.mflix-logout {
+    margin-left: 0;
+    white-space: nowrap;
+}
+
+@media (max-width: 580px) {
+    .nav-actions {
+        gap: 6px;
+    }
+
+    .back,
+    .mflix-logout {
+        padding: 8px 10px;
+        font-size: 11px;
+    }
+}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<header class="nav">
+    <div class="navin">
+        <a class="brand" href="index.html">
+            <svg class="logo" viewBox="0 0 32 32" fill="none">
+                <rect x="1" y="6" width="30" height="20" rx="3"
+                      stroke="#E8B04B" stroke-width="2"/>
+                <circle cx="6" cy="9" r="1.1" fill="#E8B04B"/>
+                <circle cx="6" cy="23" r="1.1" fill="#E8B04B"/>
+                <circle cx="26" cy="9" r="1.1" fill="#E8B04B"/>
+                <circle cx="26" cy="23" r="1.1" fill="#E8B04B"/>
+                <path d="M13 12L20 16L13 20V12Z" fill="#3EC6B3"/>
+            </svg>
+            <span class="word">M-<span>FLIX</span></span>
+        </a>
+
+        <div class="nav-actions">
+            <a class="back" href="index.html">← Back to M-Flix</a>
+            <a class="back" href="watchlist">♡ Watchlist</a>
+            <a class="back" id="mflixLogin" href="login">Login</a>
+            <a class="back" id="mflixRegister" href="register">Sign Up</a>
+            <button id="mflixLogout" class="mflix-logout" type="button">
+                ↪ Logout
+            </button>
+        </div>
+    </div>
+</header>
+<main class="page">
+<div class="herohead"><div><div class="kicker">M-Flix Intelligence Layer</div><h1 class="title">TALK TO YOUR<br><span>MOVIE EXPERT.</span></h1><p class="sub">Tell me anything — <b>gory, brutal, funny, emotional, underrated, disturbing, wholesome, mind-bending, romantic, action-packed</b> — or ask for a specific actor, director, franchise, year, language, movie or series. I'll search the live database and build a large, varied list instead of repeating the same titles.</p></div><div class="live">LIVE MOVIE DATABASE</div></div>
+<div class="shell">
+    <aside class="side">
+        <h2>What can I find?</h2>
+        <p>Try natural language. You don't need to know the exact filter.</p>
+
+        <div class="chips" id="chips">
+            <button class="chip" data-q="Give me the best sci-fi movies of all time">Best sci-fi</button>
+            <button class="chip" data-q="I want scary horror movies to watch with friends">Horror with friends</button>
+            <button class="chip" data-q="Movies like Inception but more emotional">Like Inception</button>
+            <button class="chip" data-q="Give me highly rated Hindi movies">Hindi hits</button>
+            <button class="chip" data-q="Romantic movies for a date night">Date night</button>
+            <button class="chip" data-q="Funny feel-good movies for tonight">Feel good</button>
+            <button class="chip" data-q="Best action thriller movies">Action thrillers</button>
+            <button class="chip" data-q="Animated movies for family">Family animation</button>
+        </div>
+
+        <form class="quick-filters" id="quickFilters">
+            <h3>Browse by filters</h3>
+            <label for="genreFilter">Genre
+                <select id="genreFilter" name="genre">
+                    <option value="">Any genre</option>
+                    <option value="action">Action</option>
+                    <option value="adventure">Adventure</option>
+                    <option value="animation">Animation</option>
+                    <option value="comedy">Comedy</option>
+                    <option value="crime">Crime</option>
+                    <option value="documentary">Documentary</option>
+                    <option value="drama">Drama</option>
+                    <option value="family">Family</option>
+                    <option value="fantasy">Fantasy</option>
+                    <option value="history">History</option>
+                    <option value="horror">Horror</option>
+                    <option value="music">Music</option>
+                    <option value="mystery">Mystery</option>
+                    <option value="romance">Romance</option>
+                    <option value="science fiction">Science fiction</option>
+                    <option value="thriller">Thriller</option>
+                    <option value="war">War</option>
+                    <option value="western">Western</option>
+                </select>
+            </label>
+            <label for="yearFilter">Release year
+                <select id="yearFilter" name="year">
+                    <option value="">Any year</option>
+                </select>
+            </label>
+            <button type="submit">Find titles</button>
+        </form>
+
+        <div class="custom">
+            <h3>Custom AI replies</h3>
+            <p>Add your own keyword → response rules in the
+                <code>CUSTOM_REPLIES</code> section of this page's JavaScript.
+            </p>
+        </div>
+
+        <div class="feature">
+            <div class="feat">✦ <span><b>Large results</b><br>Many live pages are combined, ranked and de-duplicated.</span></div>
+            <div class="feat">✦ <span><b>Movies + series</b><br>Search both, or ask specifically for films or TV.</span></div>
+            <div class="feat">✦ <span><b>Deep mood matching</b><br>Gory, brutal, funny, emotional, dark, weird and more.</span></div>
+            <div class="feat">✦ <span><b>Custom AI replies</b><br>Your own response rules can run before the live search.</span></div>
+        </div>
+    </aside>
+
+    <section class="chat">
+        <div class="chathead">
+            <div class="dots">
+                <i class="dot r"></i>
+                <i class="dot g"></i>
+                <i class="dot t"></i>
+            </div>
+            <span class="assistant">M-Flix AI Assistant</span>
+            <span class="status">● ONLINE</span>
+        </div>
+
+        <div class="messages" id="messages">
+            <div class="msg bot">
+                Hey! 👋 I'm your M-Flix movie expert. Tell me exactly
+                what you're looking for — even something like
+                <b>“I want a dark sci-fi movie like Interstellar,
+                but shorter and more intense.”</b>
+            </div>
+        </div>
+
+        <div class="input">
+            <form id="form">
+                <input id="input" autocomplete="off"
+                       placeholder="Ask me for movies… e.g. best psychological thrillers">
+                <button class="send" type="submit" aria-label="Send">➜</button>
+            </form>
+            <div class="hint">REAL-TIME TMDB MOVIE DATA · IMDb ratings when available</div>
+        </div>
+    </section>
+</div>
+</main>
+<script>
+const TMDB = '';
+const IMG = 'https://image.tmdb.org/t/p/w500';
+const OMDB = '';
+
+/* ================= CUSTOM REPLIES =================
+   Add your own keyword -> reply here. The reply is shown AND the live search still runs. */
+const CUSTOM_REPLIES={
+  'hello':'Hey! 🎬 I\'m ready. Give me a mood, vibe, genre, actor, year, franchise or a weirdly specific request.',
+  'hi':'Hey! 🍿 Tell me what kind of movie or series you want tonight.',
+  'thanks':'Anytime! 🎬 Give me another vibe and I\'ll dig deeper.',
+  'thank you':'You\'re welcome! 🍿 What should we find next?',
+  'i am bored':'Perfect. I\'ll find something unusual instead of the obvious popular picks.',
+  'surprise me':'Say no more. I\'ll mix hidden gems, unusual picks and highly-rated titles.'
+};
+
+const GENRES={action:28,adventure:12,animation:16,comedy:35,crime:80,documentary:99,drama:18,family:10751,fantasy:14,horror:27,mystery:9648,romance:10749,'science fiction':878,'sci-fi':878,thriller:53,war:10752,western:37,music:10402,history:36,'tv movie':10770};
+const TV_GENRES={action:10759,adventure:10759,animation:16,comedy:35,crime:80,documentary:99,drama:18,family:10751,fantasy:10765,horror:9648,mystery:9648,romance:18,'science fiction':10765,'sci-fi':10765,thriller:9648,war:10768,western:37,music:10463,history:36};
+const LANGS={hindi:'hi',english:'en',korean:'ko',japanese:'ja',tamil:'ta',telugu:'te',french:'fr',spanish:'es',german:'de',italian:'it',russian:'ru',thai:'th',chinese:'zh'};
+const $=id=>document.getElementById(id);
+const messages=$('messages');
+let currentQuery='', currentPage=1, currentMode='both', seen=new Set(), keywordCache={};
+
+function addMsg(text,who='bot'){const d=document.createElement('div');d.className='msg '+who;d.innerHTML=text;messages.appendChild(d);messages.scrollTop=messages.scrollHeight;return d}
+function typing(){const d=document.createElement('div');d.className='typing';d.innerHTML='<i></i><i></i><i></i>';messages.appendChild(d);messages.scrollTop=messages.scrollHeight;return d}
+function showResultsAtStart(element){
+  const panelTop=messages.getBoundingClientRect().top+messages.clientTop+parseFloat(getComputedStyle(messages).paddingTop);
+  const resultTop=element.getBoundingClientRect().top;
+  messages.scrollTo({top:messages.scrollTop+resultTop-panelTop,behavior:'smooth'});
+}
+function clean(s){return String(s||'').replace(/[<>]/g,'')}
+function esc(s){return clean(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+
+function parse(q){
+  const x=q.toLowerCase();
+  const out={genres:[],tvGenres:[],lang:null,year:null,minYear:null,maxYear:null,minVote:null,minVotes:null,runtime:null,maxRuntime:null,sort:'popularity.desc',mode:'both',keywords:[],special:null,title:null,person:null};
+  for(const [k,v] of Object.entries(GENRES)){if(x.includes(k))out.genres.push(v)}
+  for(const [k,v] of Object.entries(TV_GENRES)){if(x.includes(k))out.tvGenres.push(v)}
+  for(const [k,v] of Object.entries(LANGS)){if(x.includes(k))out.lang=v}
+  if(/\b(movie|movies|film|films)\b/.test(x) && !/series|show|shows|tv|web series/.test(x))out.mode='movie';
+  if(/\b(series|show|shows|tv series|web series|television)\b/.test(x))out.mode='tv';
+  const yr=x.match(/\b(19\d{2}|20\d{2})\b/);if(yr)out.year=+yr[1];
+  const range=x.match(/(?:between|from)\s+(19\d{2}|20\d{2})\s+(?:and|to)\s+(19\d{2}|20\d{2})/);if(range){out.minYear=+range[1];out.maxYear=+range[2]}
+  const rt=x.match(/(?:under|less than|max|maximum)\s*(\d+)\s*(?:min|mins|minutes)/);if(rt)out.maxRuntime=+rt[1];
+  const rt2=x.match(/(?:over|more than|at least)\s*(\d+)\s*(?:min|mins|minutes)/);if(rt2)out.runtime=+rt2[1];
+  const rating=x.match(/(?:rating|rated)\s*(?:above|over|at least|minimum)\s*(\d(?:\.\d)?)/);if(rating)out.minVote=+rating[1];
+  const votes=x.match(/(?:votes|vote count)\s*(?:above|over|at least)\s*(\d+)/);if(votes)out.minVotes=+votes[1];
+  if(/underrated|under rated|hidden gem|hidden gems|lesser known|unknown gems|obscure/.test(x)){out.special='underrated';out.sort='popularity.asc';out.minVote=Math.max(out.minVote||0,6.3);out.minVotes=Math.max(out.minVotes||0,40)}
+  if(/best|top|highest rated|highly rated|masterpiece|greatest|must watch/.test(x)){
+    out.sort='vote_average.desc';
+    out.minVote=Math.max(out.minVote||0,7);
+    out.minVotes=Math.max(out.minVotes||0,100);
+  }
+  if(/popular|mainstream|trending/.test(x))out.sort='popularity.desc';
+  if(/new|latest|recent|newest/.test(x))out.sort='primary_release_date.desc';
+  if(/old|classic|classics/.test(x))out.sort='primary_release_date.asc';
+  if(/gory|gore|bloody|blood soaked|blood-soaked|ultra violent|ultraviolent|violent/.test(x)){out.special='gory';out.genres.push(27,53);out.keywords.push('gore','blood','slasher','violence')}
+  if(/brutal|brutality|merciless|extreme violence|savage/.test(x)){out.special='brutal';out.keywords.push('brutal','violence','survival')}
+  if(/disturbing|disturb me|uncomfortable|twisted|dark and disturbing/.test(x)){out.special='disturbing';out.genres.push(27,53,9648);out.keywords.push('disturbing','psychological','dark')}
+  if(/emotional|heartbreaking|heart break|tearjerker|sad|cry|depressing|deeply moving/.test(x)){out.special='emotional';out.genres.push(18,10749);out.keywords.push('emotional','family','loss','love')}
+  if(/feel good|feel-good|uplifting|wholesome|comfort|happy|lighthearted|light-hearted/.test(x)){out.special='feelgood';out.genres.push(35,10751,10749);out.keywords.push('feel good','friendship')}
+  if(/mind[- ]?bending|mind bending|trippy|surreal|psychological|thought provoking|thought-provoking/.test(x)){out.special='mindbending';out.genres.push(878,9648,53,18);out.keywords.push('mind-bending','psychological','surreal')}
+  if(/weird|strange|bizarre|unusual|wtf|wtf movies/.test(x)){out.special='weird';out.keywords.push('surreal','weird','absurd')}
+  if(/romantic|romance|love story|date night/.test(x)){out.genres.push(10749,18);out.keywords.push('romance')}
+  if(/funny|hilarious|comedy|comedic/.test(x)){out.genres.push(35);out.keywords.push('funny')}
+  if(/scary|scare me|terrifying|terrifying horror|nightmare/.test(x)){out.genres.push(27,53);out.keywords.push('supernatural','haunted','psychological')}
+  if(/action packed|action-packed|adrenaline|explosive/.test(x)){out.genres.push(28,53);out.keywords.push('action')}
+  if(/cozy|cozy mystery|rainy day/.test(x)){out.genres.push(18,35,9648);out.keywords.push('cozy')}
+  if(/survival|survival horror|post apocalyptic|post-apocalyptic|dystopian/.test(x)){out.genres.push(28,12,878,27);out.keywords.push('survival','post-apocalyptic','dystopia')}
+  const like=q.match(/(?:like|similar to|similar|movies? like|shows? like)\s+(.{2,80})/i);if(like)out.title=like[1].replace(/\b(but|more|less|with|and)\b.*$/i,'').trim();
+  const actor=q.match(/(?:starring|with|featuring|actor|actress)\s+([A-Za-z][A-Za-z .'-]{2,50})/i);if(actor)out.person=actor[1].trim();
+  out.genres=[...new Set(out.genres)];out.tvGenres=[...new Set(out.tvGenres)];out.keywords=[...new Set(out.keywords)];
+  return out;
+}
+
+async function keywordId(name){if(keywordCache[name])return keywordCache[name];try{const d=await api('/search/keyword',{query:name,page:1});const id=d.results?.[0]?.id||null;keywordCache[name]=id;return id}catch(e){return null}}
+async function keywordIds(names){return (await Promise.all(names.map(keywordId))).filter(Boolean)}
+
+function baseParams(p,page){return {page,include_adult:false,include_video:false,sort_by:p.sort,with_original_language:p.lang,'vote_average.gte':p.minVote,'vote_count.gte':p.minVotes,primary_release_year:p.year,first_air_date_year:p.year,primary_release_date_gte:p.minYear?p.minYear+'-01-01':undefined,primary_release_date_lte:p.maxYear?p.maxYear+'-12-31':undefined,'with_runtime.lte':p.maxRuntime,'with_runtime.gte':p.runtime}}
+
+async function discover(type, p, page, keys = []) {
+  const params = baseParams(p, page);
+
+  if (type === 'movie') {
+    params.with_genres = p.genres.join('|');
+  } else {
+    params.with_genres = [...new Set(p.tvGenres)].join('|');
+  }
+
+  if (keys.length) {
+    params.with_keywords = keys.join('|');
+  }
+
+  return api(
+    type === 'movie' ? '/discover/movie' : '/discover/tv',
+    params
+  );
+}
+
+async function api(path, params = {}) {
+  const url = new URL('api/mflix/tmdb', document.baseURI);
+
+  url.searchParams.set('path', path.replace(/^\/+/, ''));
+  url.searchParams.set('params', JSON.stringify(params));
+
+  const response = await fetch(url.toString(), {
+    headers: { Accept: 'application/json' }
+  });
+
+  if (!response.ok) {
+    throw new Error('Laravel TMDB request failed');
+  }
+
+  return response.json();
+}
+
+function card(m) {
+  const title = esc(m.displayTitle || m.title || m.name || 'Untitled');
+  const rawTitle = m.displayTitle || m.title || m.name || 'Untitled';
+  const date = (m.displayDate || m.release_date || m.first_air_date || '').slice(0, 4) || '—';
+  const type = m.media_type === 'tv' ? 'SERIES' : 'MOVIE';
+  const mediaType = m.media_type || (m.first_air_date ? 'tv' : 'movie');
+  const rating = Number(m.vote_average || 0).toFixed(1);
+  const poster = esc(m.poster_url || (m.poster_path ? IMG + m.poster_path : ''));
+  const posterPath = m.poster_path || '';
+
+  const imdbLink = m.imdb?.id
+    ? `https://www.imdb.com/title/${encodeURIComponent(m.imdb.id)}/`
+    : `https://www.imdb.com/find/?q=${encodeURIComponent(rawTitle)}`;
+
+  return `
+    <article class="movie">
+      <div class="poster">
+        ${poster ? `<img loading="lazy" src="${poster}" alt="${title} poster" onerror="this.onerror=null;this.src='https://placehold.co/300x450/111722/F0B744?text=Poster+Unavailable'">` : '<div class="poster-placeholder" aria-label="Poster unavailable"></div>'}
+        <span class="badge">${m.fallback ? 'MOVIE · OMDb' : `${type} · TMDB ${rating}`}</span>
+
+        ${m.fallback ? '' : `<button
+          type="button"
+          class="wishlist-btn"
+          data-tmdb-id="${Number(m.id) || 0}"
+          data-media-type="${mediaType}"
+          data-title="${title}"
+          data-poster="${esc(posterPath)}"
+          onclick="toggleWishlist(this)"
+          aria-label="Add ${title} to wishlist"
+          title="Add to Wishlist"
+        >♡</button>`}
+      </div>
+
+      <div class="moviebody">
+        <h3>${title}</h3>
+        <div class="meta">${date}</div>
+
+        ${m.fallback ? '' : `<div class="ratings">
+          <span class="rate">TMDB ★ ${rating}</span>
+          ${
+            m.imdb?.rating &&
+            m.imdb.rating !== 'undefined' &&
+            m.imdb.rating !== 'N/A' &&
+            Number.isFinite(Number(m.imdb.rating))
+              ? `<span class="rate imdb">IMDb ★ ${esc(String(m.imdb.rating))}</span>`
+              : ''
+          }
+        </div>`}
+
+        <p class="overview">${esc(m.overview || 'No synopsis available.').slice(0, 180)}</p>
+
+        <a target="_blank" rel="noopener noreferrer" href="${imdbLink}">
+          OPEN IMDb ↗
+        </a>
+      </div>
+    </article>`;
+}
+
+async function personSearch(name) {
+  if (!name) return null;
+
+  const data = await api('/search/person', {
+    query: name,
+    page: 1,
+    include_adult: false
+  });
+
+  return data.results?.[0] || null;
+}
+
+async function titleSearch(title) {
+    if (!title || !title.trim()) return null;
+
+    const data = await api('/search/multi', {
+        query: title.trim(),
+        page: 1,
+        include_adult: false
+    });
+
+    const ranked = (data.results || [])
+        .filter(item => item.media_type === 'movie' || item.media_type === 'tv')
+        .map(item => ({ item, score: movieTitleMatchScore(title, item) }))
+        .sort((left, right) => right.score - left.score);
+
+    return ranked[0]?.score >= 0.82 ? ranked[0].item : null;
+}
+
+function normaliseMovieTitle(title) {
+  return String(title || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/^(?:the|a|an)\s+/, '');
+}
+
+function specificMovieQuery(query, parsed) {
+  if (parsed.mode === 'tv' || parsed.title || parsed.person || parsed.special || parsed.genres.length ||
+      parsed.tvGenres.length || parsed.keywords.length || parsed.lang || parsed.minVote ||
+      parsed.minVotes || parsed.runtime || parsed.maxRuntime || /\b(?:something|anything|tonight|to watch|what should i watch|i am bored|i'm bored)\b/i.test(query)) {
+    return '';
+  }
+
+  let title = query
+    .replace(/^\s*(?:(?:please|can you|could you)\s+)?(?:show me|find me|search for|look up|tell me about|give me|recommend(?: me)?|suggest(?: me)?|what is|what's|details for|info(?:rmation)? on|i want to see|i want|i need|movie called|film called)\s+/i, '')
+    .replace(/\b(?:movie|movies|film|films|please|details|information)\b/gi, ' ')
+    .replace(/\b(?:19\d{2}|20\d{2})\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return normaliseMovieTitle(title).length >= 2 ? title : '';
+}
+
+function movieTitleMatchScore(query, result) {
+  const wanted = normaliseMovieTitle(query);
+  const candidates = [result.title, result.original_title]
+    .map(normaliseMovieTitle)
+    .filter(Boolean);
+
+  if (!wanted) return 0;
+  if (candidates.includes(wanted)) return 1;
+
+  return candidates.reduce((best, candidate) => {
+    const length = Math.max(wanted.length, candidate.length);
+    const distance = editDistance(wanted, candidate);
+    const score = length ? 1 - distance / length : 0;
+    return Math.max(best, score);
+  }, 0);
+}
+
+function editDistance(left, right) {
+  const row = Array.from({ length: right.length + 1 }, (_, index) => index);
+
+  for (let leftIndex = 1; leftIndex <= left.length; leftIndex++) {
+    let previous = row[0];
+    row[0] = leftIndex;
+
+    for (let rightIndex = 1; rightIndex <= right.length; rightIndex++) {
+      const diagonal = previous;
+      previous = row[rightIndex];
+      row[rightIndex] = Math.min(
+        row[rightIndex] + 1,
+        row[rightIndex - 1] + 1,
+        diagonal + (left[leftIndex - 1] === right[rightIndex - 1] ? 0 : 1)
+      );
+    }
+  }
+
+  return row[right.length];
+}
+
+async function specificMovieSearch(title, year) {
+  const data = await api('/search/movie', {
+    query: title,
+    page: 1,
+    include_adult: false,
+    year: year || undefined
+  });
+  const ranked = (data.results || [])
+    .map(movie => ({ movie, score: movieTitleMatchScore(title, movie) }))
+    .sort((left, right) => right.score - left.score);
+  const best = ranked[0];
+
+  if (!best || best.score < 0.82) return [];
+
+  const movie = best.movie;
+  if (year && movie.release_date && Number(movie.release_date.slice(0, 4)) !== year) return [];
+
+  return [normalise(movie, 'movie')];
+}
+
+function normalise(m,type){return {...m,media_type:type,displayTitle:m.title||m.name,displayDate:m.release_date||m.first_air_date}}
+function dedupe(arr){const out=[];for(const m of arr){const key=m.media_type+':'+m.id;if(!seen.has(key)){seen.add(key);out.push(m)}}return out}
+
+async function getResults(q,page=1){
+  const p=parse(q);let all=[];let pages=1;
+  let titleBasedSearch=Boolean(p.title);
+  const types=p.mode==='movie'?['movie']:p.mode==='tv'?['tv']:['movie','tv'];
+
+  const directTitle = specificMovieQuery(q, p);
+  if (directTitle) {
+    return {
+      results: await specificMovieSearch(directTitle, p.year),
+      pages: 1,
+      mode: 'movie',
+      specificTitle: true
+    };
+  }
+
+  const keys=await keywordIds(p.keywords.slice(0,8));
+
+  // Exact title / "like X" query: use real recommendations + similar titles.
+  if(p.title){
+    const found=await titleSearch(p.title);
+    if(found){
+      titleBasedSearch=true;
+      const type=found.media_type==='tv'?'tv':'movie';
+      const [rec,sim]=await Promise.all([
+        api('/'+type+'/'+found.id+'/recommendations',{page}).catch(()=>({results:[],total_pages:1})),
+        api('/'+type+'/'+found.id+'/similar',{page}).catch(()=>({results:[],total_pages:1}))
+      ]);
+      all=[...(rec.results||[]).map(x=>normalise(x,type)),...(sim.results||[]).map(x=>normalise(x,type))];
+      pages=Math.min(Math.max(rec.total_pages||1,sim.total_pages||1),20);
+    }
+  }
+
+  // Actor/person queries.
+  if(p.person){
+    const person=await personSearch(p.person);
+    if(person?.id){
+      const [mv,tv]=await Promise.all([
+        typeIncludes(types,'movie')?api('/person/'+person.id+'/combined_credits',{}).catch(()=>({cast:[]})):Promise.resolve({cast:[]}),
+        Promise.resolve({cast:[]})
+      ]);
+      const credits=(mv.cast||[]).filter(x=>x.media_type==='movie'||x.media_type==='tv').map(x=>normalise(x,x.media_type));
+      all.push(...credits);
+      pages=1;
+    }
+  }
+
+  // Live discovery: for mood/genre/keyword queries fetch several pages up front.
+  let livePagesSucceeded = 0;
+  let livePagesFailed = 0;
+  for(const type of titleBasedSearch?[]:types){
+    const fetchPages=2;
+    for(let pg=page;pg<page+fetchPages;pg++){
+      try {
+        const d=await discover(type,p,pg,keys);
+        livePagesSucceeded++;
+        all.push(...(d.results||[]).map(x=>normalise(x,type)));
+        pages=Math.max(pages,Math.min(d.total_pages||1,20));
+      } catch(error) {
+        livePagesFailed++;
+        console.warn('TMDB discovery page failed; continuing with remaining live pages.', error);
+      }
+    }
+  }
+
+  if (!livePagesSucceeded && livePagesFailed) {
+    throw new Error('TMDB is temporarily unreachable.');
+  }
+
+  // If keyword filtering is too strict, retry with broad mood/genre discovery.
+  if(!titleBasedSearch && all.length<12 && keys.length){
+    for(const type of types){
+      const d=await discover(type,p,1,[]);
+      all.push(...(d.results||[]).map(x=>normalise(x,type)));
+    }
+  }
+
+  // Local relevance ranking for unusual natural-language requests.
+  const words=q.toLowerCase().split(/\W+/).filter(w=>w.length>3);
+  all=dedupe(all).map(m=>{
+    const text=(m.displayTitle+' '+(m.overview||'')).toLowerCase();
+    let score=0;
+    for(const w of words)if(text.includes(w))score+=2;
+    if(p.special==='underrated' && Number(m.popularity||999)<80)score+=4;
+    if(p.special==='gory' && /gore|blood|brutal|slasher|violent/i.test(text))score+=5;
+    if(p.special==='emotional' && /emotional|loss|love|family|heart/i.test(text))score+=4;
+    if(p.special==='weird' && /surreal|weird|absurd|strange/i.test(text))score+=4;
+    return {...m,_score:score};
+  }).sort((a,b)=>(b._score-a._score)||(Number(b.vote_average||0)-Number(a.vote_average||0)));
+  return {results:all,pages:Math.min(pages,20),mode:p.mode,special:p.special};
+}
+function typeIncludes(types,t){return types.includes(t)}
+
+
+async function imdb(id, type) {
+  try {
+    const response = await fetch(
+      `/api/mflix/imdb/${encodeURIComponent(type)}/${encodeURIComponent(id)}`,
+      { headers: { Accept: 'application/json' } }
+    );
+
+    if (!response.ok) return null;
+
+    return await response.json();
+  } catch (error) {
+    console.error('IMDb lookup failed:', error);
+    return null;
+  }
+}
+
+
+async function showResults(q,append=false){
+  const t=typing();
+  try{
+    const data=await getResults(q,currentPage);
+    let results=data.results;
+    if(!append)seen=new Set();
+    // getResults already de-dupes; keep a healthy first batch visible.
+    results=results.slice(0,40);
+    const enriched=results;
+    t.remove();
+    if(!append){
+      let descriptor=data.special?` with a <b>${clean(data.special)}</b> vibe`:'';
+      if (data.specificTitle) {
+        addMsg(enriched.length
+          ? `I found the closest strong movie title match for <b>${clean(q)}</b>:`
+          : `I couldn't find a confident movie title match for <b>${clean(q)}</b>. Try checking the spelling or adding the release year.`);
+      } else {
+        addMsg(`I understood: <b>${clean(q)}</b>${descriptor}. I found <b>${enriched.length || 0} live matches</b> across movies and series where applicable. I’ll keep the results varied instead of repeating the same popular titles.`);
+      }
+    }
+    if(!enriched.length){if(!data.specificTitle)addMsg('I couldn\'t find strong live matches for that exact request. Try adding a genre, year, language, actor, or a vibe like “gory”, “underrated”, “dark”, “funny” or “emotional”.');return}
+    const grid=document.createElement('div');grid.className='movies';grid.innerHTML=enriched.map(card).join('');messages.appendChild(grid);showResultsAtStart(grid);
+    if(currentPage<data.pages){
+      const ld=document.createElement('div');ld.className='load';
+      ld.innerHTML='<button>Load more matching movies & series</button>';
+      ld.querySelector('button').onclick=async()=>{ld.remove();currentPage++;await showResults(currentQuery,true)};
+      messages.appendChild(ld);
+    }
+
+}catch(e){
+  console.error('M-FLIX SEARCH ERROR:', e);
+  t.remove();
+  try {
+    const fallbackUrl = new URL('api/mflix/titles', document.baseURI);
+    fallbackUrl.searchParams.set('query', q);
+    const fallbackResponse = await fetch(fallbackUrl, {
+      headers: { Accept: 'application/json' }
+    });
+    const fallback = fallbackResponse.ok ? await fallbackResponse.json() : { results: [] };
+    let fallbackMovies = (fallback.results || []).filter(movie => movie && movie.title);
+    const requestedTitle = specificMovieQuery(q, parse(q));
+    if (requestedTitle) {
+      const requestedNormalised = normaliseMovieTitle(requestedTitle);
+      fallbackMovies = fallbackMovies.filter(movie => normaliseMovieTitle(movie.title) === requestedNormalised);
+    }
+
+    if (fallbackMovies.length) {
+      addMsg(`TMDB is temporarily unreachable. Here are movie picks matched to <b>${esc(q)}</b>:`);
+      const grid=document.createElement('div');
+      grid.className='movies';
+      grid.innerHTML=fallbackMovies.map(card).join('');
+      messages.appendChild(grid);
+      showResultsAtStart(grid);
+      return;
+    }
+  } catch (fallbackError) {
+    console.error('Movie title fallback failed:', fallbackError);
+  }
+
+  addMsg('Movie search is temporarily unavailable. Please try again in a moment.');
+}
+}
+function custom(q){const x=q.toLowerCase();for(const [k,v] of Object.entries(CUSTOM_REPLIES))if(x.includes(k))return v;return null}
+async function ask(q){q=q.trim();if(!q)return;addMsg(clean(q),'user');const c=custom(q);if(c)addMsg(c);currentQuery=q;currentPage=1;seen=new Set();await showResults(q,false)}
+$('form').addEventListener('submit',e=>{e.preventDefault();const v=$('input').value;$('input').value='';ask(v)});
+const yearFilter=$('yearFilter');
+for(let year=new Date().getFullYear();year>=1950;year--){const option=document.createElement('option');option.value=String(year);option.textContent=String(year);yearFilter.appendChild(option)}
+$('quickFilters').addEventListener('submit',function(event){
+  event.preventDefault();
+  const genre=$('genreFilter').value;
+  const year=$('yearFilter').value;
+  const query=[genre, 'movies', year ? 'from '+year : ''].filter(Boolean).join(' ');
+  if(!genre&&!year){$('input').focus();return}
+  ask(query);
+});
+
+async function toggleWishlist(button) {
+  const tmdbId = Number(button.dataset.tmdbId);
+  const mediaType = button.dataset.mediaType;
+  const title = button.dataset.title;
+  const posterPath = button.dataset.poster || '';
+
+  if (!tmdbId || !['movie', 'tv'].includes(mediaType)) {
+    alert('Unable to save this title.');
+    return;
+  }
+
+  button.disabled = true;
+
+  try {
+    const statusResponse = await fetch('api/mflix/wishlist', {
+      headers: { Accept: 'application/json' },
+      credentials: 'same-origin'
+    });
+
+    if (statusResponse.status === 401 || statusResponse.redirected) {
+      window.location.href = 'login';
+      return;
+    }
+
+    if (!statusResponse.ok) {
+      throw new Error('Could not load your wishlist.');
+    }
+
+    const items = await statusResponse.json();
+    const exists = items.some(item =>
+      Number(item.tmdb_id) === tmdbId &&
+      item.media_type === mediaType
+    );
+
+    let response;
+    const csrfResponse = await fetch('api/mflix/csrf', {
+      credentials: 'same-origin', headers: { Accept: 'application/json' }
+    });
+    if (!csrfResponse.ok) throw new Error('Could not prepare the request.');
+    const { token } = await csrfResponse.json();
+
+    if (exists) {
+      response = await fetch(
+        `api/mflix/wishlist/${tmdbId}/${mediaType}`,
+        {
+          method: 'DELETE',
+          headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token },
+          credentials: 'same-origin'
+        }
+      );
+    } else {
+      response = await fetch('api/mflix/wishlist', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-CSRF-TOKEN': token
+        },
+        body: JSON.stringify({
+          tmdb_id: tmdbId,
+          media_type: mediaType,
+          title: title,
+          poster_path: posterPath || null
+        })
+      });
+    }
+
+    if (response.status === 401 || response.redirected) {
+      window.location.href = 'login';
+      return;
+    }
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.message || 'Wishlist update failed.');
+    }
+
+    button.textContent = exists ? '♡' : '♥';
+    button.classList.toggle('is-saved', !exists);
+    button.title = exists ? 'Add to Wishlist' : 'Remove from Wishlist';
+    button.setAttribute(
+      'aria-label',
+      exists ? 'Add to Wishlist' : 'Remove from Wishlist'
+    );
+  } catch (error) {
+    console.error('Wishlist error:', error);
+    alert(error.message || 'Could not update wishlist.');
+  } finally {
+    button.disabled = false;
+  }
+}
+document.getElementById('mflixLogout')?.addEventListener('click', async () => {
+    if (!confirm('Are you sure you want to log out?')) return;
+
+    try {
+        const tokenResponse = await fetch('api/mflix/csrf', {
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' }
+        });
+
+        if (!tokenResponse.ok) {
+            throw new Error('Could not prepare logout.');
+        }
+
+        const { token } = await tokenResponse.json();
+
+        const response = await fetch('logout', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'X-CSRF-TOKEN': token,
+                Accept: 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error('Logout failed. Please try again.');
+        }
+
+        window.location.href = 'login';
+    } catch (error) {
+        console.error('Logout error:', error);
+        alert(error.message);
+    }
+});
+
+// Make suggestion chips submit their prompt through the existing chat form.
+(async function updateAccountActions() {
+    const login = document.getElementById('mflixLogin');
+    const register = document.getElementById('mflixRegister');
+    const logout = document.getElementById('mflixLogout');
+    try {
+        const response = await fetch('api/mflix/session', {
+            credentials: 'same-origin', headers: { Accept: 'application/json' }
+        });
+        if (!response.ok) { window.location.replace('login'); return; }
+        const { authenticated } = await response.json();
+        if (!authenticated) { window.location.replace('login'); return; }
+        if (login) login.hidden = authenticated;
+        if (register) register.hidden = authenticated;
+        if (logout) logout.hidden = !authenticated;
+    } catch (error) {
+        console.error('Could not load account state.', error);
+        window.location.replace('login');
+    }
+})();
+
+// Make suggestion chips submit their prompt through the existing chat form.
+document.getElementById('chips')?.addEventListener('click', function (event) {
+    const chip = event.target.closest('.chip[data-q]');
+    if (!chip) return;
+
+    const input = document.getElementById('input');
+    const form = document.getElementById('form');
+
+    if (!input || !form) {
+        console.error('M-FLIX chat input or form was not found.');
+        return;
+    }
+
+    input.value = chip.dataset.q || '';
+    form.requestSubmit();
+});
+</script>
+</body>
+</html>
+
